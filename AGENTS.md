@@ -4,8 +4,8 @@ Agent instructions for this repo. This file only carries the hard rules an agent
 
 Folia/Canvas compatibility patch layer for MythicMobs. **Base:** MythicMobsPremium
 5.12.1-SNAPSHOT (build 5866, sha256
-`531ef41d2cdb4cbe9a4069fc744311aaa2e7db935f8e99305c46fe633b54ce68`, vendored locally as
-`libs/mythicmobs/MythicMobs-5.12.1-SNAPSHOT.jar` — gitignored, exactly one jar).
+`531ef41d2cdb4cbe9a4069fc744311aaa2e7db935f8e99305c46fe633b54ce68`, vendored as
+`libs/mythicmobs/MythicMobs-5.12.1-SNAPSHOT.jar` — exactly one jar).
 
 ## Hard rules
 
@@ -14,7 +14,7 @@ Folia/Canvas compatibility patch layer for MythicMobs. **Base:** MythicMobsPremi
 - bStats/metrics: the bundled copy schedules through the Bukkit scheduler, which throws on Folia — remove its startup (and the classes) rather than patching around it, matching the AE/PinataParty patch policy.
 - Any line added or modified in a patch must be cleaned of obfuscated identifiers: no `var1`/`var2x`/`nullxx` names on touched lines — rename those variables (within their method scope) to meaningful names. Lines you do not touch keep their decompiled names; do not rename wholesale. Strip leftover Lombok annotations (`@Generated`) when touching a file.
 - Patch files are generated outputs — never hand-edit them. Headers (minimal `Subject:` + why/what) come from the `patches/meta.toml` mapping (target path → subject/body), composed by the generator (auto-sorted by depth+path and pruned on every generation). Patch numbering is deterministic from scratch on every regeneration (sequential by directory depth, then lexicographic target path; `patches/` is a pure output — delete and regenerate to reproduce it). Reference patches by target path/class, not number alone.
-- Dependencies via Maven in `build.gradle.kts`; the proprietary MythicMobs jar lives in `libs/mythicmobs/` (exactly one, or build/decompile fail) and is gitignored. MythicLib classes come from our MythicLib-Folia build (`io.lumine:MythicLib-dist` from Maven local). The shaded third-party tree under `io/lumine/mythic/bukkit/utils/lib/` is never decompiled or edited — it ships via Layer 1 of the build.
+- Dependencies via Maven in `build.gradle.kts`; the base MythicMobs jar lives in `libs/mythicmobs/` (exactly one, or build/decompile fail). MythicLib classes come from our MythicLib-Folia build (`io.lumine:MythicLib-dist` from Maven local). The shaded third-party tree under `io/lumine/mythic/bukkit/utils/lib/` is never decompiled or edited — it ships via Layer 1 of the build.
 - Shell scripts: `set -euo pipefail`, paths resolved from `$SCRIPT_DIR`, no hardcoded absolute paths.
 - Java 25 toolchain (dev machine: GraalVM at `/opt/graalvm-25`; Gradle auto-download disabled in `~/.gradle/gradle.properties`).
 

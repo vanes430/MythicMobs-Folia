@@ -15,8 +15,7 @@ tools/.vineflower-version
 # Accidental JAR drops at repo root only
 /*.jar
 
-# Proprietary MythicMobs jar — local only, exactly one in libs/mythicmobs/
-/libs/mythicmobs/*.jar
+# (libs/mythicmobs/MythicMobs-5.12.1-SNAPSHOT.jar is committed as the patch base)
 
 # Slim compile-only API jar extracted from it — also local only;
 # regenerate with tools/extract-mythicmobs-api.py (see MythicLib-Folia)
