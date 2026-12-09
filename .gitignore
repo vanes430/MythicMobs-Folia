@@ -1,0 +1,31 @@
+.gradle
+/build/
+bin/
+work/
+.idea/
+*.log
+tools/vineflower.jar
+tools/.vineflower-version
+
+# Eclipse / JDTLS auto-generated
+.project
+.classpath
+.settings/
+
+# Accidental JAR drops at repo root only
+/*.jar
+
+# Proprietary MythicMobs jar — local only, exactly one in libs/mythicmobs/
+/libs/mythicmobs/*.jar
+
+# Slim compile-only API jar extracted from it — also local only;
+# regenerate with tools/extract-mythicmobs-api.py (see MythicLib-Folia)
+/libs/mythicmobs-api-slim.jar
+
+# OpenCode / workspace
+.omo/
+.mimocode/
+
+# Generator temp dirs (cleaned up on success; left behind only if interrupted)
+.patches-gen.*
+.patches-old.*

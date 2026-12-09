@@ -1,0 +1,27 @@
+Subject: MythicBukkit: remove bStats startup
+
+The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. MIGRATE: none (feature dropped). DROP: bStats.
+
+---
+diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit/MythicBukkit.java
+--- a/io/lumine/mythic/bukkit/MythicBukkit.java
++++ b/io/lumine/mythic/bukkit/MythicBukkit.java
+@@ -19,7 +19,6 @@
+ import io.lumine.mythic.bukkit.compatibility.CompatibilityManager;
+ import io.lumine.mythic.bukkit.listeners.ItemDropEffectsListener;
+ import io.lumine.mythic.bukkit.listeners.ThreatTableListeners;
+-import io.lumine.mythic.bukkit.metrics.bStats;
+ import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.chat.ColorString;
+ import io.lumine.mythic.bukkit.utils.gson.GsonProvider;
+@@ -173,10 +172,6 @@
+          this.registerCommand("mythicmobsmenu", new MenuCommand(this));
+       }
+ 
+-      if (this.configuration.getAllowMetrics()) {
+-         new bStats(this);
+-      }
+-
+       this.getMobManager().ScanWorld();
+       Schedulers.sync().runLater(() -> {
+          this.clock.runPostReload();

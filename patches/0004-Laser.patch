@@ -1,0 +1,148 @@
+Subject: Laser: Folia async/region tasks
+
+The main packet task moves from an async BukkitRunnable timer to the Folia async scheduler (durationInTicks period converted ticks->ms); its synchronized cancel() override becomes cancelMain() with the same cleanup (destroy packets, clear show set, run executeEnd callbacks) guarded by nulling the task first. moveInternal repeating tasks run on the region scheduler at the from-location with a ScheduledTask holder for cancellation. Field types main/startMove/endMove become ScheduledTask.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/particles/Laser.java b/io/lumine/mythic/bukkit/utils/particles/Laser.java
+--- a/io/lumine/mythic/bukkit/utils/particles/Laser.java
++++ b/io/lumine/mythic/bukkit/utils/particles/Laser.java
+@@ -30,8 +30,8 @@
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.entity.Player;
+ import org.bukkit.plugin.Plugin;
+-import org.bukkit.scheduler.BukkitRunnable;
+-import org.bukkit.scheduler.BukkitTask;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
++import java.util.concurrent.TimeUnit;
+ import org.bukkit.util.Vector;
+ import org.jetbrains.annotations.NotNull;
+ 
+@@ -42,9 +42,9 @@
+    protected Location start;
+    protected Location end;
+    protected Plugin plugin;
+-   protected BukkitRunnable main;
+-   protected BukkitTask startMove;
+-   protected BukkitTask endMove;
++   protected ScheduledTask main;
++   protected ScheduledTask startMove;
++   protected ScheduledTask endMove;
+    protected Set<Player> show = ConcurrentHashMap.newKeySet();
+    private Set<Player> seen = new HashSet<>();
+    private List<Runnable> executeEnd = new ArrayList<>(1);
+@@ -77,13 +77,13 @@
+       }
+ 
+       this.plugin = plugin;
+-      this.main = new BukkitRunnable() {
++      Runnable mainBody = new Runnable() {
+          int time = 0;
+ 
+          public void run() {
+             try {
+                if (this.time == Laser.this.duration) {
+-                  this.cancel();
++                  Laser.this.cancelMain();
+                   return;
+                }
+ 
+@@ -105,23 +105,29 @@
+             }
+          }
+ 
+-         public synchronized void cancel() throws IllegalStateException {
+-            super.cancel();
+-            Laser.this.main = null;
++      };
++      this.main = Bukkit.getAsyncScheduler().runAtFixedRate(plugin, scheduled -> mainBody.run(), 0L, this.durationInTicks ? 50L : 1000L, TimeUnit.MILLISECONDS);
++   }
+ 
+-            try {
+-               for (Player p : Laser.this.show) {
+-                  Laser.this.sendDestroyPackets(p);
+-               }
++   private synchronized void cancelMain() {
++      if (this.main == null) {
++         return;
++      }
+ 
+-               Laser.this.show.clear();
+-               Laser.this.executeEnd.forEach(Runnable::run);
+-            } catch (ReflectiveOperationException e) {
+-               e.printStackTrace();
+-            }
++      ScheduledTask task = this.main;
++      this.main = null;
++      task.cancel();
++
++      try {
++         for (Player p : this.show) {
++            this.sendDestroyPackets(p);
+          }
+-      };
+-      this.main.runTaskTimerAsynchronously(plugin, 0L, this.durationInTicks ? 1L : 20L);
++
++         this.show.clear();
++         this.executeEnd.forEach(Runnable::run);
++      } catch (ReflectiveOperationException e) {
++         e.printStackTrace();
++      }
+    }
+ 
+    public void stop() {
+@@ -129,7 +135,7 @@
+          throw new IllegalStateException("Task not started");
+       }
+ 
+-      this.main.cancel();
++      this.cancelMain();
+    }
+ 
+    public boolean isStarted() {
+@@ -158,10 +164,10 @@
+       this.endMove = this.moveInternal(location, ticks, this.endMove, this.getEnd(), this::moveEnd, callback);
+    }
+ 
+-   private BukkitTask moveInternal(
++   private ScheduledTask moveInternal(
+       final Location location,
+       final int ticks,
+-      BukkitTask oldTask,
++      ScheduledTask oldTask,
+       final Location from,
+       final Laser.ReflectiveConsumer<Location> moveConsumer,
+       final Runnable callback
+@@ -178,7 +184,8 @@
+          oldTask.cancel();
+       }
+ 
+-      return (new BukkitRunnable() {
++      ScheduledTask[] task = new ScheduledTask[1];
++      Runnable body = new Runnable() {
+          double xPerTick = (location.getX() - from.getX()) / ticks;
+          double yPerTick = (location.getY() - from.getY()) / ticks;
+          double zPerTick = (location.getZ() - from.getZ()) / ticks;
+@@ -191,18 +198,20 @@
+                moveConsumer.accept(this.loc);
+             } catch (ReflectiveOperationException e) {
+                e.printStackTrace();
+-               this.cancel();
++               if (task[0] != null) task[0].cancel();
+                return;
+             }
+ 
+             if (++this.elapsed == ticks) {
+-               this.cancel();
++               if (task[0] != null) task[0].cancel();
+                if (callback != null) {
+                   callback.run();
+                }
+             }
+          }
+-      }).runTaskTimer(this.plugin, 0L, 1L);
++      };
++      task[0] = Bukkit.getRegionScheduler().runAtFixedRate(this.plugin, from, scheduled -> body.run(), 1L, 1L);
++      return task[0];
+    }
+ 
+    protected void moveFakeEntity(Location location, Object fakeEntity) throws ReflectiveOperationException {

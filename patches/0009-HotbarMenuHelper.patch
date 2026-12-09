@@ -1,0 +1,50 @@
+Subject: HotbarMenuHelper: per-player Folia fan-out, concurrent open-menu map
+
+The periodic menu refresh now runs on the global region scheduler and fans out to each menu owner's entity scheduler (updateMenu touches that player's inventory). openMenus is a ConcurrentHashMap since quit/interact events and the timer thread touch it concurrently on Folia.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/menu/hotbar/HotbarMenuHelper.java b/io/lumine/mythic/bukkit/utils/menu/hotbar/HotbarMenuHelper.java
+--- a/io/lumine/mythic/bukkit/utils/menu/hotbar/HotbarMenuHelper.java
++++ b/io/lumine/mythic/bukkit/utils/menu/hotbar/HotbarMenuHelper.java
+@@ -5,7 +5,7 @@
+ import io.lumine.mythic.bukkit.utils.menu.MenuHelper;
+ import io.lumine.mythic.bukkit.utils.menu.MonitoredState;
+ import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+-import java.util.HashMap;
++import java.util.concurrent.ConcurrentHashMap;
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.UUID;
+@@ -34,7 +34,7 @@
+ 
+ public class HotbarMenuHelper implements Listener {
+    private static HotbarMenuHelper _instance = new HotbarMenuHelper();
+-   private final Map<UUID, ActiveHotbarMenu<?>> openMenus = new HashMap<>();
++   private final Map<UUID, ActiveHotbarMenu<?>> openMenus = new ConcurrentHashMap<>();
+ 
+    protected static <T> ActiveHotbarMenu<T> registerOpen(Player player, HotbarMenu<T> menu, T state) {
+       ActiveHotbarMenu amenu = new ActiveHotbarMenu<>(player.getUniqueId(), menu, state);
+@@ -48,7 +48,7 @@
+ 
+    private HotbarMenuHelper() {
+       Bukkit.getPluginManager().registerEvents(this, LoaderUtils.getPlugin());
+-      Bukkit.getScheduler().runTaskTimer(LoaderUtils.getPlugin(), this::updateMenus, 10L, 10L);
++      Bukkit.getGlobalRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.updateMenus(), 10L, 10L);
+    }
+ 
+    @EventHandler
+@@ -165,7 +165,13 @@
+    }
+ 
+    private void updateMenus() {
+-      this.openMenus.forEach((uuid, menu) -> this.updateMenu(uuid, (ActiveHotbarMenu<?>)menu));
++      this.openMenus.forEach((uuid, menu) -> {
++         Player onlinePlayer = Bukkit.getPlayer(uuid);
++         if (onlinePlayer != null) {
++            onlinePlayer.getScheduler().run(LoaderUtils.getPlugin(), task -> this.updateMenu(uuid, (ActiveHotbarMenu<?>)menu), () -> {
++            });
++         }
++      });
+    }
+ 
+    private <T> void updateMenu(UUID uuid, ActiveHotbarMenu<T> openMenu) {

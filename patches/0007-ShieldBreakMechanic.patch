@@ -1,0 +1,25 @@
+Subject: ShieldBreakMechanic: shield restore on the player's entity scheduler
+
+The 1-tick delayed shield restore runs on the breaking player's entity scheduler instead of the Bukkit scheduler.
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ShieldBreakMechanic.java b/io/lumine/mythic/core/skills/mechanics/ShieldBreakMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ShieldBreakMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ShieldBreakMechanic.java
+@@ -58,7 +58,7 @@
+       inv.setItem(hand, null);
+       ItemStack finalShield = shield;
+       EquipmentSlot finalHand = hand;
+-      Bukkit.getScheduler().runTaskLater(MythicBukkit.inst(), () -> {
++      player.getScheduler().runDelayed(MythicBukkit.inst(), task -> {
+          ItemStack newHandItem = inv.getItem(finalHand);
+          if (newHandItem != null && newHandItem.getType() != Material.AIR) {
+             if (inv.firstEmpty() == -1) {
+@@ -71,6 +71,7 @@
+          }
+ 
+          inv.setItem(finalHand, finalShield);
++      }, () -> {
+       }, 1L);
+       return SkillResult.SUCCESS;
+    }

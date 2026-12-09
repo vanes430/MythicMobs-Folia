@@ -1,0 +1,18 @@
+# Dependency versions — single source of truth.
+# The MythicMobs jar itself is local (libs/mythicmobs/) and does not appear here.
+
+[versions]
+canvas-api = "26.1.2.build.+"
+bungeecord-chat = "1.21-R0.1"
+annotations = "24.1.0"
+guava = "33.0.0-jre"
+lombok = "1.18.38"
+mythiclib = "1.7.1-SNAPSHOT"
+
+[libraries]
+canvas-api = { module = "io.canvasmc.canvas:canvas-api", version.ref = "canvas-api" }
+bungeecord-chat = { module = "net.md-5:bungeecord-chat", version.ref = "bungeecord-chat" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+mythiclib-dist = { module = "io.lumine:MythicLib-dist", version.ref = "mythiclib" }
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }

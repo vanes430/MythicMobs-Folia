@@ -1,0 +1,26 @@
+Subject: LumineExecutors: Folia global/async executors
+
+BukkitSyncExecutor schedules on the global region scheduler instead of scheduleSyncDelayedTask; BukkitAsyncExecutor uses the Folia async scheduler instead of runTaskAsynchronously. Exception wrapping (SchedulerWrappedRunnable) unchanged.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/tasks/LumineExecutors.java b/io/lumine/mythic/bukkit/utils/tasks/LumineExecutors.java
+--- a/io/lumine/mythic/bukkit/utils/tasks/LumineExecutors.java
++++ b/io/lumine/mythic/bukkit/utils/tasks/LumineExecutors.java
+@@ -43,14 +43,15 @@
+    private static final class BukkitAsyncExecutor implements Executor {
+       @Override
+       public void execute(Runnable runnable) {
+-         Bukkit.getScheduler().runTaskAsynchronously(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable));
++         Runnable wrapped = LumineExecutors.wrapRunnable(runnable);
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> wrapped.run());
+       }
+    }
+ 
+    private static final class BukkitSyncExecutor implements Executor {
+       @Override
+       public void execute(Runnable runnable) {
+-         Bukkit.getScheduler().scheduleSyncDelayedTask(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable));
++         Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable));
+       }
+    }
+ 

@@ -1,0 +1,17 @@
+Subject: ServerThreadLockImpl: signal via global region scheduler
+
+scheduleSyncDelayedTask replaced with a global region execute for parity of next-tick signaling.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/tasks/threadlock/ServerThreadLockImpl.java b/io/lumine/mythic/bukkit/utils/tasks/threadlock/ServerThreadLockImpl.java
+--- a/io/lumine/mythic/bukkit/utils/tasks/threadlock/ServerThreadLockImpl.java
++++ b/io/lumine/mythic/bukkit/utils/tasks/threadlock/ServerThreadLockImpl.java
+@@ -15,7 +15,7 @@
+          Log.info("Thread is already main thread");
+          this.obtainedSignal.countDown();
+       } else {
+-         Bukkit.getScheduler().scheduleSyncDelayedTask(LoaderUtils.getPlugin(), this::signal);
++         Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), this::signal);
+          this.await();
+          Log.info("ddddddd");
+       }

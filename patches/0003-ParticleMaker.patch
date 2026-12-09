@@ -1,0 +1,55 @@
+Subject: ParticleMaker: async packet sends via Folia async scheduler
+
+Both deprecated sendAsync variants drop their BukkitRunnable wrappers and run directly on the Folia async scheduler.
+
+---
+diff --git a/io/lumine/mythic/core/skills/ParticleMaker.java b/io/lumine/mythic/core/skills/ParticleMaker.java
+--- a/io/lumine/mythic/core/skills/ParticleMaker.java
++++ b/io/lumine/mythic/core/skills/ParticleMaker.java
+@@ -17,7 +17,6 @@
+ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.Player;
+-import org.bukkit.scheduler.BukkitRunnable;
+ 
+ @Deprecated
+ public class ParticleMaker {
+@@ -236,8 +235,7 @@
+       @Deprecated
+       public void sendAsync(final AbstractLocation center, final int viewDistance) {
+          final Location c = BukkitAdapter.adapt(center);
+-         (new BukkitRunnable() {
+-               public void run() {
++         Bukkit.getAsyncScheduler().runNow(MythicBukkit.inst(), task -> {
+                   try {
+                      ReflectionUtils.setValue(ParticlePacket.this.packet, true, "b", (float)center.getX());
+                      ReflectionUtils.setValue(ParticlePacket.this.packet, true, "c", (float)center.getY());
+@@ -257,15 +255,12 @@
+                         }
+                      }
+                   }
+-               }
+-            })
+-            .runTaskAsynchronously(MythicBukkit.inst());
++            });
+       }
+ 
+       @Deprecated
+       public void sendAsync(final List<AbstractLocation> ll, final int viewDistance) {
+-         (new BukkitRunnable() {
+-               public void run() {
++         Bukkit.getAsyncScheduler().runNow(MythicBukkit.inst(), task -> {
+                   for (AbstractLocation center : ll) {
+                      try {
+                         ReflectionUtils.setValue(ParticlePacket.this.packet, true, "b", (float)center.getX());
+@@ -289,9 +284,7 @@
+                         }
+                      }
+                   }
+-               }
+-            })
+-            .runTaskAsynchronously(MythicBukkit.inst());
++            });
+       }
+ 
+       private static final class PacketInstantiationException extends RuntimeException {

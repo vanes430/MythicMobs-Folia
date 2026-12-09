@@ -1,0 +1,191 @@
+Subject: Schedulers: Folia-only scheduling, drop BukkitRunnable sync path
+
+Canvas-only build: sync() always returns the Paper global scheduler, of(entity/location) always return the Paper entity/region schedulers, and the legacy SyncScheduler/LumineTask (BukkitRunnable) pair plus the unused bukkit() accessor are deleted. ensureSync/runOnRegion keep their semantics on Folia threads. No behavior change on Folia; the non-Folia branches could never run on Canvas.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/Schedulers.java b/io/lumine/mythic/bukkit/utils/Schedulers.java
+--- a/io/lumine/mythic/bukkit/utils/Schedulers.java
++++ b/io/lumine/mythic/bukkit/utils/Schedulers.java
+@@ -25,12 +25,9 @@
+ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.Entity;
+-import org.bukkit.scheduler.BukkitRunnable;
+-import org.bukkit.scheduler.BukkitScheduler;
+ 
+ @NonnullByDefault
+ public final class Schedulers {
+-   private static final TaskScheduler SYNC_SCHEDULER = new Schedulers.SyncScheduler();
+    private static final TaskScheduler ASYNC_SCHEDULER = new Schedulers.AsyncScheduler();
+    private static final TaskScheduler PAPER_GLOBAL_SCHEDULER = new Schedulers.PaperGlobalScheduler();
+ 
+@@ -46,7 +43,7 @@
+    }
+ 
+    public static TaskScheduler sync() {
+-      return ServerVersion.isFolia() ? PAPER_GLOBAL_SCHEDULER : SYNC_SCHEDULER;
++      return PAPER_GLOBAL_SCHEDULER;
+    }
+ 
+    public static TaskScheduler async() {
+@@ -55,16 +52,12 @@
+ 
+    public static TaskScheduler of(@Nonnull Entity entity) {
+       Objects.requireNonNull(entity, "entity");
+-      return ServerVersion.isFolia() ? new Schedulers.PaperEntityScheduler(entity) : sync();
++      return new Schedulers.PaperEntityScheduler(entity);
+    }
+ 
+    public static TaskScheduler of(@Nonnull Location location) {
+       Objects.requireNonNull(location, "location");
+-      return ServerVersion.isFolia() ? new Schedulers.PaperRegionScheduler(location) : sync();
+-   }
+-
+-   public static BukkitScheduler bukkit() {
+-      return Bukkit.getScheduler();
++      return new Schedulers.PaperRegionScheduler(location);
+    }
+ 
+    public static TaskBuilder builder() {
+@@ -73,41 +66,25 @@
+ 
+    public static void ensureSync(Runnable run) {
+       Objects.requireNonNull(run, "run");
+-      if (ServerVersion.isFolia()) {
+-         sync().run(run);
+-      } else {
+-         if (!Bukkit.isPrimaryThread()) {
+-            sync().run(run);
+-         } else {
+-            run.run();
+-         }
+-      }
++      sync().run(run);
+    }
+ 
+    public static void ensureSync(@Nonnull Entity entity, @Nonnull Runnable run) {
+       Objects.requireNonNull(entity, "entity");
+       Objects.requireNonNull(run, "run");
+-      if (ServerVersion.isFolia()) {
+-         of(entity).run(run);
+-      } else {
+-         ensureSync(run);
+-      }
++      of(entity).run(run);
+    }
+ 
+    public static void ensureSync(@Nonnull Location location, @Nonnull Runnable run) {
+       Objects.requireNonNull(location, "location");
+       Objects.requireNonNull(run, "run");
+-      if (ServerVersion.isFolia()) {
+-         of(location).run(run);
+-      } else {
+-         ensureSync(run);
+-      }
++      of(location).run(run);
+    }
+ 
+    public static void runOnRegion(@Nonnull Location location, @Nonnull Runnable run) {
+       Objects.requireNonNull(location, "location");
+       Objects.requireNonNull(run, "run");
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
++      if (!FoliaHelper.isOwnedByCurrentRegion(location)) {
+          of(location).run(run);
+       } else {
+          run.run();
+@@ -117,7 +94,7 @@
+    public static void runOnRegion(@Nonnull Entity entity, @Nonnull Runnable run) {
+       Objects.requireNonNull(entity, "entity");
+       Objects.requireNonNull(run, "run");
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity)) {
++      if (!FoliaHelper.isOwnedByCurrentRegion(entity)) {
+          of(entity).run(run);
+       } else {
+          run.run();
+@@ -216,54 +193,6 @@
+       }
+    }
+ 
+-   private static class LumineTask extends BukkitRunnable implements Task {
+-      private final Consumer<Task> backingTask;
+-      private final AtomicInteger counter = new AtomicInteger(0);
+-      private final AtomicBoolean cancelled = new AtomicBoolean(false);
+-
+-      private LumineTask(Consumer<Task> backingTask) {
+-         this.backingTask = backingTask;
+-      }
+-
+-      public void run() {
+-         if (this.cancelled.get()) {
+-            this.cancel();
+-         } else {
+-            try {
+-               this.backingTask.accept(this);
+-               this.counter.incrementAndGet();
+-            } catch (Throwable e) {
+-               Log.severe("[SCHEDULER] Exception thrown whilst executing task");
+-               e.printStackTrace();
+-            }
+-
+-            if (this.cancelled.get()) {
+-               this.cancel();
+-            }
+-         }
+-      }
+-
+-      @Override
+-      public int getTimesRan() {
+-         return this.counter.get();
+-      }
+-
+-      @Override
+-      public boolean stop() {
+-         return !this.cancelled.getAndSet(true);
+-      }
+-
+-      @Override
+-      public int getBukkitId() {
+-         return this.getTaskId();
+-      }
+-
+-      @Override
+-      public boolean hasTerminated() {
+-         return this.cancelled.get();
+-      }
+-   }
+-
+    private static final class PaperEntityScheduler implements TaskScheduler {
+       private final Entity entity;
+ 
+@@ -597,31 +526,4 @@
+       }
+    }
+ 
+-   private static final class SyncScheduler implements TaskScheduler {
+-      @Override
+-      public void execute(Runnable runnable) {
+-         LumineExecutors.sync().execute(runnable);
+-      }
+-
+-      @Nonnull
+-      @Override
+-      public ThreadContext getContext() {
+-         return ThreadContext.SYNC;
+-      }
+-
+-      @Nonnull
+-      @Override
+-      public Task runRepeating(@Nonnull Consumer<Task> consumer, long delayTicks, long intervalTicks) {
+-         Objects.requireNonNull(consumer, "consumer");
+-         Schedulers.LumineTask task = new Schedulers.LumineTask(consumer);
+-         task.runTaskTimer(LoaderUtils.getPlugin(), delayTicks, intervalTicks);
+-         return task;
+-      }
+-
+-      @Nonnull
+-      @Override
+-      public Task runRepeating(@Nonnull Consumer<Task> consumer, long delay, @Nonnull TimeUnit delayUnit, long interval, @Nonnull TimeUnit intervalUnit) {
+-         return this.runRepeating(consumer, Ticks.from(delay, delayUnit), Ticks.from(interval, intervalUnit));
+-      }
+-   }
+ }

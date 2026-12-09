@@ -1,0 +1,357 @@
+Subject: LuminePromise: Folia-only sync/delayed execution
+
+The non-Folia branches (Bukkit scheduler runTaskLater/runTaskLaterAsynchronously) are unreachable on Canvas and removed; executeSync/executeDelayedSync always take the foliaExecute paths, delayed async always uses the Lumine async executor schedule.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/promise/LuminePromise.java b/io/lumine/mythic/bukkit/utils/promise/LuminePromise.java
+--- a/io/lumine/mythic/bukkit/utils/promise/LuminePromise.java
++++ b/io/lumine/mythic/bukkit/utils/promise/LuminePromise.java
+@@ -59,8 +59,9 @@
+    static <U> Promise<U> wrapFuture(@Nonnull Future<U> future) {
+       if (future instanceof CompletableFuture) {
+          return new LuminePromise(((CompletableFuture)future).thenApply(Function.identity()));
+-      } else if (future instanceof CompletionStage<U> fut) {
+-         return (Promise<U>)(new LuminePromise<>(fut.toCompletableFuture().thenApply(Function.identity())));
++      } else if (future instanceof CompletionStage) {
++         CompletionStage<U> stage = (CompletionStage<U>)future;
++         return new LuminePromise<>(stage.toCompletableFuture().thenApply(Function.identity()));
+       } else if (future instanceof ListenableFuture<U> fut) {
+          final LuminePromise<U> promise = empty();
+          promise.supplied.set(true);
+@@ -136,15 +137,7 @@
+    }
+ 
+    private void executeSync(@Nonnull Runnable runnable) {
+-      if (ServerVersion.isFolia()) {
+-         this.foliaExecute(runnable);
+-      } else {
+-         if (ThreadContext.forCurrentThread() == ThreadContext.SYNC) {
+-            LumineExecutors.wrapRunnable(runnable).run();
+-         } else {
+-            LumineExecutors.sync().execute(runnable);
+-         }
+-      }
++      this.foliaExecute(runnable);
+    }
+ 
+    private void executeAsync(@Nonnull Runnable runnable) {
+@@ -152,37 +145,19 @@
+    }
+ 
+    private void executeDelayedSync(@Nonnull Runnable runnable, long delayTicks) {
+-      if (ServerVersion.isFolia()) {
+-         this.foliaExecuteDelayed(runnable, delayTicks);
+-      } else {
+-         if (delayTicks <= 0L) {
+-            this.executeSync(runnable);
+-         } else {
+-            Bukkit.getScheduler().runTaskLater(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable), delayTicks);
+-         }
+-      }
++      this.foliaExecuteDelayed(runnable, delayTicks);
+    }
+ 
+    private void executeDelayedAsync(@Nonnull Runnable runnable, long delayTicks) {
+       if (delayTicks <= 0L) {
+          this.executeAsync(runnable);
+-      } else if (ServerVersion.isFolia()) {
+-         LumineExecutors.asyncLumine().schedule(LumineExecutors.wrapRunnable(runnable), delayTicks * 50L, TimeUnit.MILLISECONDS);
+       } else {
+-         Bukkit.getScheduler().runTaskLaterAsynchronously(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable), delayTicks);
++         LumineExecutors.asyncLumine().schedule(LumineExecutors.wrapRunnable(runnable), delayTicks * 50L, TimeUnit.MILLISECONDS);
+       }
+    }
+ 
+    private void executeDelayedSync(@Nonnull Runnable runnable, long delay, TimeUnit unit) {
+-      if (ServerVersion.isFolia()) {
+-         this.foliaExecuteDelayed(runnable, Ticks.from(delay, unit));
+-      } else {
+-         if (delay <= 0L) {
+-            this.executeSync(runnable);
+-         } else {
+-            Bukkit.getScheduler().runTaskLater(LoaderUtils.getPlugin(), LumineExecutors.wrapRunnable(runnable), Ticks.from(delay, unit));
+-         }
+-      }
++      this.foliaExecuteDelayed(runnable, Ticks.from(delay, unit));
+    }
+ 
+    private void executeDelayedAsync(@Nonnull Runnable runnable, long delay, TimeUnit unit) {
+@@ -247,7 +222,7 @@
+ 
+    @Override
+    public V get() throws InterruptedException, ExecutionException {
+-      return (U)this.fut.get();
++      return this.fut.get();
+    }
+ 
+    @Override
+@@ -300,7 +275,7 @@
+    @Override
+    public Promise<V> supplySync(@Nonnull Supplier<V> supplier) {
+       this.markAsSupplied();
+-      this.executeSync(new LuminePromise.SupplyRunnable(supplier));
++      this.executeSync(new SupplyRunnable(supplier));
+       return this;
+    }
+ 
+@@ -308,7 +283,7 @@
+    @Override
+    public Promise<V> supplyAsync(@Nonnull Supplier<V> supplier) {
+       this.markAsSupplied();
+-      this.executeAsync(new LuminePromise.SupplyRunnable(supplier));
++      this.executeAsync(new SupplyRunnable(supplier));
+       return this;
+    }
+ 
+@@ -316,7 +291,7 @@
+    @Override
+    public Promise<V> supplyDelayedSync(@Nonnull Supplier<V> supplier, long delayTicks) {
+       this.markAsSupplied();
+-      this.executeDelayedSync(new LuminePromise.SupplyRunnable(supplier), delayTicks);
++      this.executeDelayedSync(new SupplyRunnable(supplier), delayTicks);
+       return this;
+    }
+ 
+@@ -324,7 +299,7 @@
+    @Override
+    public Promise<V> supplyDelayedSync(@Nonnull Supplier<V> supplier, long delay, @Nonnull TimeUnit unit) {
+       this.markAsSupplied();
+-      this.executeDelayedSync(new LuminePromise.SupplyRunnable(supplier), delay, unit);
++      this.executeDelayedSync(new SupplyRunnable(supplier), delay, unit);
+       return this;
+    }
+ 
+@@ -332,7 +307,7 @@
+    @Override
+    public Promise<V> supplyDelayedAsync(@Nonnull Supplier<V> supplier, long delayTicks) {
+       this.markAsSupplied();
+-      this.executeDelayedAsync(new LuminePromise.SupplyRunnable(supplier), delayTicks);
++      this.executeDelayedAsync(new SupplyRunnable(supplier), delayTicks);
+       return this;
+    }
+ 
+@@ -340,7 +315,7 @@
+    @Override
+    public Promise<V> supplyDelayedAsync(@Nonnull Supplier<V> supplier, long delay, @Nonnull TimeUnit unit) {
+       this.markAsSupplied();
+-      this.executeDelayedAsync(new LuminePromise.SupplyRunnable(supplier), delay, unit);
++      this.executeDelayedAsync(new SupplyRunnable(supplier), delay, unit);
+       return this;
+    }
+ 
+@@ -348,7 +323,7 @@
+    @Override
+    public Promise<V> supplyExceptionallySync(@Nonnull Callable<V> callable) {
+       this.markAsSupplied();
+-      this.executeSync(new LuminePromise.ThrowingSupplyRunnable(callable));
++      this.executeSync(new ThrowingSupplyRunnable(callable));
+       return this;
+    }
+ 
+@@ -356,7 +331,7 @@
+    @Override
+    public Promise<V> supplyExceptionallyAsync(@Nonnull Callable<V> callable) {
+       this.markAsSupplied();
+-      this.executeAsync(new LuminePromise.ThrowingSupplyRunnable(callable));
++      this.executeAsync(new ThrowingSupplyRunnable(callable));
+       return this;
+    }
+ 
+@@ -364,7 +339,7 @@
+    @Override
+    public Promise<V> supplyExceptionallyDelayedSync(@Nonnull Callable<V> callable, long delayTicks) {
+       this.markAsSupplied();
+-      this.executeDelayedSync(new LuminePromise.ThrowingSupplyRunnable(callable), delayTicks);
++      this.executeDelayedSync(new ThrowingSupplyRunnable(callable), delayTicks);
+       return this;
+    }
+ 
+@@ -372,7 +347,7 @@
+    @Override
+    public Promise<V> supplyExceptionallyDelayedSync(@Nonnull Callable<V> callable, long delay, @Nonnull TimeUnit unit) {
+       this.markAsSupplied();
+-      this.executeDelayedSync(new LuminePromise.ThrowingSupplyRunnable(callable), delay, unit);
++      this.executeDelayedSync(new ThrowingSupplyRunnable(callable), delay, unit);
+       return this;
+    }
+ 
+@@ -380,7 +355,7 @@
+    @Override
+    public Promise<V> supplyExceptionallyDelayedAsync(@Nonnull Callable<V> callable, long delayTicks) {
+       this.markAsSupplied();
+-      this.executeDelayedAsync(new LuminePromise.ThrowingSupplyRunnable(callable), delayTicks);
++      this.executeDelayedAsync(new ThrowingSupplyRunnable(callable), delayTicks);
+       return this;
+    }
+ 
+@@ -388,7 +363,7 @@
+    @Override
+    public Promise<V> supplyExceptionallyDelayedAsync(@Nonnull Callable<V> callable, long delay, @Nonnull TimeUnit unit) {
+       this.markAsSupplied();
+-      this.executeDelayedAsync(new LuminePromise.ThrowingSupplyRunnable(callable), delay, unit);
++      this.executeDelayedAsync(new ThrowingSupplyRunnable(callable), delay, unit);
+       return this;
+    }
+ 
+@@ -402,7 +377,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeSync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value));
++            this.executeSync(new ApplyRunnable<>(promise, fn, (V)value));
+          }
+       });
+       return promise;
+@@ -416,7 +391,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeAsync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value));
++            this.executeAsync(new ApplyRunnable<>(promise, fn, (V)value));
+          }
+       });
+       return promise;
+@@ -432,7 +407,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value), delayTicks);
++            this.executeDelayedSync(new ApplyRunnable<>(promise, fn, (V)value), delayTicks);
+          }
+       });
+       return promise;
+@@ -448,7 +423,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value), delay, unit);
++            this.executeDelayedSync(new ApplyRunnable<>(promise, fn, (V)value), delay, unit);
+          }
+       });
+       return promise;
+@@ -462,7 +437,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value), delayTicks);
++            this.executeDelayedAsync(new ApplyRunnable<>(promise, fn, (V)value), delayTicks);
+          }
+       });
+       return promise;
+@@ -476,7 +451,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ApplyRunnable<>(promise, fn, (V)value), delay, unit);
++            this.executeDelayedAsync(new ApplyRunnable<>(promise, fn, (V)value), delay, unit);
+          }
+       });
+       return promise;
+@@ -492,7 +467,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeSync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, true));
++            this.executeSync(new ComposeRunnable<>(promise, fn, (V)value, true));
+          }
+       });
+       return promise;
+@@ -506,7 +481,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeAsync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, false));
++            this.executeAsync(new ComposeRunnable<>(promise, fn, (V)value, false));
+          }
+       });
+       return promise;
+@@ -522,7 +497,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeSync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t));
++            this.executeSync(new ExceptionallyRunnable<>(promise, fn, t));
+          }
+       });
+       return promise;
+@@ -536,7 +511,7 @@
+          if (t == null) {
+             promise.complete((V)value);
+          } else {
+-            this.executeAsync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t));
++            this.executeAsync(new ExceptionallyRunnable<>(promise, fn, t));
+          }
+       });
+       return promise;
+@@ -552,7 +527,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t), delayTicks);
++            this.executeDelayedSync(new ExceptionallyRunnable<>(promise, fn, t), delayTicks);
+          }
+       });
+       return promise;
+@@ -568,7 +543,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t), delay, unit);
++            this.executeDelayedSync(new ExceptionallyRunnable<>(promise, fn, t), delay, unit);
+          }
+       });
+       return promise;
+@@ -582,7 +557,7 @@
+          if (t == null) {
+             promise.complete((V)value);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t), delayTicks);
++            this.executeDelayedAsync(new ExceptionallyRunnable<>(promise, fn, t), delayTicks);
+          }
+       });
+       return promise;
+@@ -596,7 +571,7 @@
+          if (t == null) {
+             promise.complete((V)value);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ExceptionallyRunnable<>(promise, fn, t), delay, unit);
++            this.executeDelayedAsync(new ExceptionallyRunnable<>(promise, fn, t), delay, unit);
+          }
+       });
+       return promise;
+@@ -612,7 +587,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, true), delayTicks);
++            this.executeDelayedSync(new ComposeRunnable<>(promise, fn, (V)value, true), delayTicks);
+          }
+       });
+       return promise;
+@@ -628,7 +603,7 @@
+          } else {
+             promise.boundEntity = this.boundEntity;
+             promise.boundLocation = this.boundLocation;
+-            this.executeDelayedSync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, true), delay, unit);
++            this.executeDelayedSync(new ComposeRunnable<>(promise, fn, (V)value, true), delay, unit);
+          }
+       });
+       return promise;
+@@ -642,7 +617,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, false), delayTicks);
++            this.executeDelayedAsync(new ComposeRunnable<>(promise, fn, (V)value, false), delayTicks);
+          }
+       });
+       return promise;
+@@ -656,7 +631,7 @@
+          if (t != null) {
+             promise.completeExceptionally(t);
+          } else {
+-            this.executeDelayedAsync(new LuminePromise.ComposeRunnable<>(promise, fn, (V)value, false), delay, unit);
++            this.executeDelayedAsync(new ComposeRunnable<>(promise, fn, (V)value, false), delay, unit);
+          }
+       });
+       return promise;
