@@ -24,6 +24,12 @@ body = """
 Both deprecated sendAsync variants drop their BukkitRunnable wrappers and run directly on the Folia async scheduler.
 """
 
+[entries."io/lumine/mythic/bukkit/utils/holograms/BukkitHologramFactory.java"]
+subject = "BukkitHologramFactory: move hologram armor stands with teleportAsync"
+body = """
+updatePosition called Entity.teleport synchronously from the region-scheduled flyOut task; Canvas/Folia rejects sync teleports from region threading (UnsupportedOperationException). Use teleportAsync for the periodic hologram position updates.
+"""
+
 [entries."io/lumine/mythic/bukkit/utils/particles/Laser.java"]
 subject = "Laser: Folia async/region tasks"
 body = """

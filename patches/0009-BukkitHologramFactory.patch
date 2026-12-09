@@ -1,0 +1,17 @@
+Subject: BukkitHologramFactory: move hologram armor stands with teleportAsync
+
+updatePosition called Entity.teleport synchronously from the region-scheduled flyOut task; Canvas/Folia rejects sync teleports from region threading (UnsupportedOperationException). Use teleportAsync for the periodic hologram position updates.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/holograms/BukkitHologramFactory.java b/io/lumine/mythic/bukkit/utils/holograms/BukkitHologramFactory.java
+--- a/io/lumine/mythic/bukkit/utils/holograms/BukkitHologramFactory.java
++++ b/io/lumine/mythic/bukkit/utils/holograms/BukkitHologramFactory.java
+@@ -175,7 +175,7 @@
+                double offset = 0.0;
+ 
+                for (ArmorStand as : this.getSpawnedEntities()) {
+-                  as.teleport(position.toLocation().add(0.0, offset, 0.0));
++                  as.teleportAsync(position.toLocation().add(0.0, offset, 0.0));
+                   offset += 0.25;
+                }
+             }
