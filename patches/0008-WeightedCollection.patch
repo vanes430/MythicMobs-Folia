@@ -1,0 +1,15 @@
+Subject: WeightedCollection
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/collections/WeightedCollection.java b/io/lumine/mythic/bukkit/utils/collections/WeightedCollection.java
+--- a/io/lumine/mythic/bukkit/utils/collections/WeightedCollection.java
++++ b/io/lumine/mythic/bukkit/utils/collections/WeightedCollection.java
+@@ -2,7 +2,7 @@
+ 
+ import com.google.common.collect.Lists;
+ import io.lumine.mythic.bukkit.utils.functions.IParamFunction;
+-import io.lumine.mythic.bukkit.utils.lib.lang3.tuple.Pair;
++import org.apache.commons.lang3.tuple.Pair;
+ import java.util.Collection;
+ import java.util.Collections;
+ import java.util.List;

@@ -1,0 +1,23 @@
+Subject: RedisImpl
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java b/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
+--- a/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
++++ b/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
+@@ -6,11 +6,11 @@
+ import io.lumine.mythic.bukkit.utils.network.messaging.AbstractMessenger;
+ import io.lumine.mythic.bukkit.utils.network.messaging.Channel;
+ import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.BinaryJedisPubSub;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.Jedis;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.JedisPool;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.JedisPoolConfig;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.exceptions.JedisExhaustedPoolException;
++import redis.clients.jedis.BinaryJedisPubSub;
++import redis.clients.jedis.Jedis;
++import redis.clients.jedis.JedisPool;
++import redis.clients.jedis.JedisPoolConfig;
++import redis.clients.jedis.exceptions.JedisExhaustedPoolException;
+ import io.lumine.mythic.bukkit.utils.terminable.composite.CompositeTerminable;
+ import java.lang.Thread.State;
+ import java.lang.management.ManagementFactory;

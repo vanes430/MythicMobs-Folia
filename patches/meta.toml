@@ -60,6 +60,18 @@ body = """
 The periodic menu refresh now runs on the global region scheduler and fans out to each menu owner's entity scheduler (updateMenu touches that player's inventory). openMenus is a ConcurrentHashMap since quit/interact events and the timer thread touch it concurrently on Folia.
 """
 
+[entries."io/lumine/mythic/bukkit/utils/storage/sql/SqlConnector.java"]
+subject = "SqlConnector: unshade jOOQ to Paper library manager"
+body = """
+Imports rewritten from the relocated io.lumine.mythic.bukkit.utils.lib.jooq tree to org.jooq (3.20.5, resolved at runtime via plugin.yml libraries). No logic change.
+"""
+
+[entries."io/lumine/mythic/bukkit/utils/storage/sql/SqlProvider.java"]
+subject = "SqlProvider: unshade jOOQ to Paper library manager"
+body = """
+Imports rewritten from the relocated io.lumine.mythic.bukkit.utils.lib.jooq tree to org.jooq (3.20.5, resolved at runtime via plugin.yml libraries). No logic change.
+"""
+
 [entries."io/lumine/mythic/bukkit/utils/tasks/threadlock/ServerThreadLockImpl.java"]
 subject = "ServerThreadLockImpl: signal via global region scheduler"
 body = """

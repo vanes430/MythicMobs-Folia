@@ -1,0 +1,48 @@
+Subject: ClusterGenerator
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java b/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
+--- a/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
++++ b/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
+@@ -6,9 +6,9 @@
+ import io.lumine.mythic.api.spawning.MythicSpawnState;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.Cluster;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.DBSCANClusterer;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.DoublePoint;
++import org.apache.commons.math3.ml.clustering.Cluster;
++import org.apache.commons.math3.ml.clustering.DBSCANClusterer;
++import org.apache.commons.math3.ml.clustering.DoublePoint;
+ import io.lumine.mythic.core.spawning.random.PlayerGroup;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnGenerator;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnPoint;
+@@ -82,15 +82,15 @@
+                         if (!denied) {
+                            Map<SpawnPointType, List<RandomSpawner>> applicableSpawners = this.getApplicableSpawners(spawnLocation);
+                            if (applicableSpawners != null) {
+-                              Iterator var31 = applicableSpawners.getOrDefault(spawnLocation.getPointType(), Collections.emptyList()).iterator();
++                              Iterator<RandomSpawner> spawnerIterator = applicableSpawners.getOrDefault(spawnLocation.getPointType(), Collections.emptyList()).iterator();
+ 
+                               RandomSpawner spawner;
+                               while (true) {
+-                                 if (!var31.hasNext()) {
++                                 if (!spawnerIterator.hasNext()) {
+                                     continue label119;
+                                  }
+ 
+-                                 spawner = (RandomSpawner)var31.next();
++                                 spawner = spawnerIterator.next();
+                                  if (spawner.checkSpawn(spawnLocation)) {
+                                     if (spawner.getMaxSpawnerMobCount() <= 0) {
+                                        break;
+@@ -109,7 +109,8 @@
+                                  }
+                               }
+ 
+-                              Schedulers.of(BukkitAdapter.adapt(spawnLocation.getLocation())).run(() -> spawner.spawn(spawnLocation));
++                              final RandomSpawner chosenSpawner = spawner;
++                              Schedulers.of(BukkitAdapter.adapt(spawnLocation.getLocation())).run(() -> chosenSpawner.spawn(spawnLocation));
+                            }
+                         }
+                      }

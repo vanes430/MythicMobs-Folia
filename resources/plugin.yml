@@ -1,0 +1,59 @@
+name: MythicMobs
+author: Lumine
+main: io.lumine.mythic.bukkit.MythicBukkit
+version: 5.12.1-SNAPSHOT-f440e825
+api-version: 1.13
+folia-supported: true
+softdepend:
+- Multiverse-Core
+- Heroes
+- PhatLoots
+- Vault
+- MagicSpells
+- MiniaturePets
+- LibsDisguises
+- WorldGuard
+- Holograms
+- HolographicDisplays
+- PlaceholderAPI
+- PlotSquared
+- Residence
+loadbefore: [Quests]
+description: The total solution for all things mob-related.
+libraries:
+  - net.kyori:adventure-api:4.16.0
+  - net.kyori:adventure-platform-bukkit:4.3.2
+  - net.kyori:adventure-text-minimessage:4.16.0
+  - net.kyori:adventure-text-serializer-gson:4.16.0
+  # Unshaded libraries (moved out of bukkit/utils/lib + caffeine/redis trees;
+  # resolved by Paper library loader at startup instead of bundled)
+  - org.jooq:jooq:3.20.5
+  - org.apache.commons:commons-math3:3.6.1
+  - org.apache.commons:commons-lang3:3.2.1
+  - com.github.ben-manes.caffeine:caffeine:3.1.8
+  - redis.clients:jedis:3.7.1
+commands:
+  mythicmobs:
+    description: MythicMobs base command
+    aliases: [mm]
+  mythicmobsmenu:
+    description: MythicMobs menu command
+    aliases: [mmmenu,mmm]
+  spawnmob:
+    description: Spawn a mob
+    aliases: [spawnmythicmob,mspawn,msummon]
+  pins:
+    description: Easier command for pins
+    aliases: [pin]
+  addpin:
+    description: quickly adds a pin
+permissions:
+  mythicmobs.admin:
+    description: Gives access to everything!
+    default: op
+  mythicmobs.reload:
+    description: Gives access /mm reload!
+    default: op
+  mythicmobs.signal:
+    description: Gives access /mm signal!
+    default: op

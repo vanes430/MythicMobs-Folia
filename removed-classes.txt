@@ -7,3 +7,5 @@ io/lumine/mythic/bukkit/adapters/BukkitTaskManager.java
 # Folia. Startup call removed from MythicBukkit; classes excluded entirely.
 io/lumine/mythic/metrics/bukkit/Metrics.java
 io/lumine/mythic/bukkit/metrics/bStats.java
+# Pre-26.1 volatile adapters are excluded by directory in build.gradle.kts
+# Layer 1 (only VolatileCodeEnabled_v26_1 is selectable on Canvas 26.1.2).

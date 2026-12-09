@@ -1,0 +1,16 @@
+Subject: SqlProvider: unshade jOOQ to Paper library manager
+
+Imports rewritten from the relocated io.lumine.mythic.bukkit.utils.lib.jooq tree to org.jooq (3.20.5, resolved at runtime via plugin.yml libraries). No logic change.
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/storage/sql/SqlProvider.java b/io/lumine/mythic/bukkit/utils/storage/sql/SqlProvider.java
+--- a/io/lumine/mythic/bukkit/utils/storage/sql/SqlProvider.java
++++ b/io/lumine/mythic/bukkit/utils/storage/sql/SqlProvider.java
+@@ -1,6 +1,6 @@
+ package io.lumine.mythic.bukkit.utils.storage.sql;
+ 
+-import io.lumine.mythic.bukkit.utils.lib.jooq.SQLDialect;
++import org.jooq.SQLDialect;
+ 
+ public enum SqlProvider {
+    MYSQL(SQLDialect.MYSQL, "jdbc:mysql://"),

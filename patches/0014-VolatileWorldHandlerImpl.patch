@@ -1,0 +1,15 @@
+Subject: VolatileWorldHandlerImpl
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileWorldHandlerImpl.java b/io/lumine/mythic/core/volatilecode/v26_1/VolatileWorldHandlerImpl.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/VolatileWorldHandlerImpl.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/VolatileWorldHandlerImpl.java
+@@ -17,7 +17,7 @@
+ import io.lumine.mythic.api.volatilecode.virtual.PacketItemDisplay;
+ import io.lumine.mythic.api.volatilecode.virtual.PacketTextDisplay;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.lib.lang3.Validate;
++import org.apache.commons.lang3.Validate;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.core.logging.MythicLogger;

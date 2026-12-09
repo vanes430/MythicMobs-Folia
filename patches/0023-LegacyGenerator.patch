@@ -1,0 +1,17 @@
+Subject: LegacyGenerator
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java b/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
+--- a/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
++++ b/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
+@@ -9,8 +9,8 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.caffeine.cache.Cache;
+-import io.lumine.mythic.bukkit.utils.caffeine.cache.Caffeine;
++import com.github.benmanes.caffeine.cache.Cache;
++import com.github.benmanes.caffeine.cache.Caffeine;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnGenerator;

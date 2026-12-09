@@ -29,6 +29,8 @@ repositories {
     maven("https://maven.canvasmc.io/releases")
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://libraries.minecraft.net/")
+    maven("https://nexus.phoenixdevt.fr/repository/maven-public/") // Spigot 26.1.2 server jar (NMS classes for volatilecode)
+    maven("https://mvn.lumine.io/repository/maven-public/") // MythicCrucible-API (compile-only)
     mavenLocal()
 }
 
@@ -43,8 +45,28 @@ dependencies {
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
 
+    // Unshaded libraries: provided at runtime by the Paper library loader
+    // (plugin.yml `libraries:`), compiled against the same versions bundled
+    // in the original jar (see resources/plugin.yml).
+    compileOnly(libs.jooq)
+    compileOnly(libs.commons.math3)
+    compileOnly(libs.commons.lang3)
+    compileOnly(libs.caffeine)
+    compileOnly(libs.jedis)
+
     // MythicLib-Folia (runtime provider is the MythicLib plugin itself)
     compileOnly(libs.mythiclib.dist)
+
+    // Spigot 26.1.2 server jar: NMS + CraftBukkit classes referenced by the
+    // v26_1 volatilecode sources (canvas-api ships neither). Compile-only;
+    // the Canvas server provides them at runtime.
+    compileOnly("org.spigotmc:spigot:26.1.2-R0.1-SNAPSHOT") { isTransitive = false }
+    // NMS types referenced by spigot server classes (com.mojang.serialization.Keyable, jspecify annotations)
+    compileOnly(libs.datafixerupper)
+    compileOnly(libs.jspecify)
+    // MythicCrucible API (CrucibleSupport interface signatures; runtime provider is
+    // the MythicCrucible plugin itself when installed)
+    compileOnly(libs.mythiccrucible.api) { isTransitive = false }
 
     // Original MythicMobs jar (local, proprietary — internal classes we reference)
     compileOnly(files(originalJar))
@@ -55,6 +77,9 @@ val patchedFiles = scriptOutput("patched-files").lines().filter { it.isNotBlank(
 
 // Removed classes — original-jar copies excluded from Layer 1 entirely (feature removed)
 val removedFiles = scriptOutput("removed-files").lines().filter { it.isNotBlank() }
+
+// Resource override paths (Layer 3) — excluded from Layer 1 so overrides actually win
+val resourceOverrides = scriptOutput("resource-overrides").lines().filter { it.isNotBlank() }.toSet()
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))
@@ -92,6 +117,30 @@ tasks.named<Jar>("jar") {
         // Metrics trees removed entirely (no leftover empty dir entries)
         exclude("io/lumine/mythic/metrics/**")
         exclude("io/lumine/mythic/bukkit/metrics/**")
+        // Pre-26.1 volatile adapters: never selected on Canvas 26.1.2
+        // (ServerVersion maps 26.1.2 -> v26_1 only). Keep v26_1 + disabled.
+        exclude("io/lumine/mythic/core/volatilecode/v1_20_R1/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_20_R3/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R1/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R3/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R4/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R5/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R6/**")
+        exclude("io/lumine/mythic/core/volatilecode/v1_21_R7/**")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_20_R1.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_20_R3.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R1.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R3.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R4.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R5.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R6.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R7.class")
+        // Shaded libraries moved to Paper `libraries:` (see resources/plugin.yml):
+        // jOOQ/commons-math3/lang3/pool2/httpclient tree, relocated Caffeine and Jedis.
+        exclude("io/lumine/mythic/bukkit/utils/lib/**")
+        exclude("io/lumine/mythic/bukkit/utils/caffeine/**")
+        exclude("io/lumine/mythic/bukkit/utils/redis/**")
+        resourceOverrides.forEach { exclude(it) }
         (patchedFiles + removedFiles).forEach {
             val classPath = it.replace(".java", ".class")
             exclude(classPath)

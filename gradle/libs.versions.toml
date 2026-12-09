@@ -8,6 +8,14 @@ annotations = "24.1.0"
 guava = "33.0.0-jre"
 lombok = "1.18.38"
 mythiclib = "1.7.1-SNAPSHOT"
+jooq = "3.20.5"
+commons-math3 = "3.6.1"
+commons-lang3 = "3.2.1"
+caffeine = "3.1.8"
+jedis = "3.7.1"
+datafixerupper = "8.0.16"
+jspecify = "1.0.0"
+mythiccrucible = "2.4.0-SNAPSHOT"
 
 [libraries]
 canvas-api = { module = "io.canvasmc.canvas:canvas-api", version.ref = "canvas-api" }
@@ -15,4 +23,12 @@ bungeecord-chat = { module = "net.md-5:bungeecord-chat", version.ref = "bungeeco
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 mythiclib-dist = { module = "io.lumine:MythicLib-dist", version.ref = "mythiclib" }
+jooq = { module = "org.jooq:jooq", version.ref = "jooq" }
+commons-math3 = { module = "org.apache.commons:commons-math3", version.ref = "commons-math3" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
+jedis = { module = "redis.clients:jedis", version.ref = "jedis" }
+datafixerupper = { module = "com.mojang:datafixerupper", version.ref = "datafixerupper" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+mythiccrucible-api = { module = "io.lumine:MythicCrucible-Dist", version.ref = "mythiccrucible" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
