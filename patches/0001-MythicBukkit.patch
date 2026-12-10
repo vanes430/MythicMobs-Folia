@@ -1,6 +1,6 @@
-Subject: MythicBukkit: remove bStats startup
+Subject: MythicBukkit: remove bStats startup + rainbow load banner
 
-The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. MIGRATE: none (feature dropped). DROP: bStats.
+The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. The load()-time rainbow banner is dropped as well: its <rainbow> tag expands to §x hex-gradient color codes, and console/log files render no color — the expansion shows up as literal mojibake noise on every boot. MIGRATE: none (features dropped). DROP: bStats + load banner.
 
 ---
 diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit/MythicBukkit.java
@@ -14,7 +14,15 @@ diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit
  import io.lumine.mythic.bukkit.utils.Schedulers;
  import io.lumine.mythic.bukkit.utils.chat.ColorString;
  import io.lumine.mythic.bukkit.utils.gson.GsonProvider;
-@@ -173,10 +172,6 @@
+@@ -101,7 +100,6 @@
+    @Override
+    public void load() {
+       plugin = this;
+-      MythicLogger.log(Text.colorizeLegacy("<rainbow>Mythic Enabled!"));
+    }
+ 
+    @Override
+@@ -173,10 +171,6 @@
           this.registerCommand("mythicmobsmenu", new MenuCommand(this));
        }
  

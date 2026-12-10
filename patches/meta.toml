@@ -7,9 +7,9 @@
 # targets on every generation — formatting here is canonical, don't fight it.
 
 [entries."io/lumine/mythic/bukkit/MythicBukkit.java"]
-subject = "MythicBukkit: remove bStats startup"
+subject = "MythicBukkit: remove bStats startup + rainbow load banner"
 body = """
-The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. MIGRATE: none (feature dropped). DROP: bStats.
+The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. The load()-time rainbow banner is dropped as well: its <rainbow> tag expands to §x hex-gradient color codes, and console/log files render no color — the expansion shows up as literal mojibake noise on every boot. MIGRATE: none (features dropped). DROP: bStats + load banner.
 """
 
 [entries."io/lumine/mythic/bukkit/utils/Schedulers.java"]
