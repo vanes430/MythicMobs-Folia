@@ -21,16 +21,37 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/myth
     }
  
     @EventHandler
-@@ -136,7 +135,7 @@
+@@ -136,11 +135,11 @@
        if (this.openMenus.containsKey(event.getPlayer().getUniqueId())) {
           MenuHelper.OpenMenu menu = this.openMenus.get(event.getPlayer().getUniqueId());
           menu.getMenu().getOpenFunc().accept(menu, event);
 -         Schedulers.sync().runLater(() -> {
-+         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
++         event.getPlayer().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
              if (this.openMenus.containsKey(event.getPlayer().getUniqueId())) {
                 this.updateMenu(event.getPlayer().getUniqueId(), this.openMenus.get(event.getPlayer().getUniqueId()), true);
              }
-@@ -207,7 +206,7 @@
+-         }, 1L);
++         }, null, 1L);
+       }
+    }
+ 
+@@ -198,7 +197,14 @@
+    }
+ 
+    private void updateMenus() {
+-      this.openMenus.forEach((uuid, menu) -> this.updateMenu(uuid, (MenuHelper.OpenMenu<?>)menu));
++      this.openMenus.forEach((uuid, menu) -> {
++         Player player = Bukkit.getPlayer(uuid);
++         if (player == null) {
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.openMenus.remove(uuid), 1L);
++         } else {
++            player.getScheduler().run(LoaderUtils.getPlugin(), task -> this.updateMenu(uuid, (MenuHelper.OpenMenu<?>)menu), null);
++         }
++      });
+    }
+ 
+    private <T> void updateMenu(UUID uuid, MenuHelper.OpenMenu<T> openMenu, boolean force) {
+@@ -207,7 +213,7 @@
        try {
           player = Bukkit.getPlayer(uuid);
           if (player == null) {
@@ -39,7 +60,7 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/myth
              return;
           }
  
-@@ -217,7 +216,7 @@
+@@ -217,7 +223,7 @@
           player = Bukkit.getPlayer(uuid);
           if (player == null) {
              player.closeInventory();

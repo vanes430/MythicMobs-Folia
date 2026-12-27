@@ -19,7 +19,16 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/Menu.java b/io/lumine/mythic/buk
        }
  
 -      Schedulers.ensureSync(() -> {
-+      Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> {
++      player.getScheduler().run(LoaderUtils.getPlugin(), task -> {
           if (MenuHelper.getOpenMenu(player) == null) {
              player.closeInventory();
              MenuHelper.registerOpen(player, this, inventory, state, data, secondaryData);
+@@ -268,7 +268,7 @@
+             MenuHelper.swapMenu(player, this, inventory, state, data, secondaryData);
+             player.openInventory(inventory);
+          }
+-      });
++      }, null);
+    }
+ 
+    public void nextPage(Player player) {
