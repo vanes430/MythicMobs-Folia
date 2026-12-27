@@ -14,34 +14,30 @@ diff --git a/io/lumine/mythic/core/skills/MetaSkill.java b/io/lumine/mythic/core
  import io.lumine.mythic.core.config.MythicLineConfigImpl;
  import io.lumine.mythic.core.logging.MythicLogger;
  import io.lumine.mythic.core.mobs.MobType;
-@@ -42,7 +42,9 @@
- import java.util.Queue;
+@@ -43,6 +43,7 @@
  import java.util.Set;
  import java.util.UUID;
-+import java.util.concurrent.TimeUnit;
  import lombok.Generated;
 +import org.bukkit.Bukkit;
  import org.jetbrains.annotations.NotNull;
  
  public class MetaSkill extends AbstractSkill implements Skill {
-@@ -606,9 +608,14 @@
+@@ -605,10 +606,11 @@
+ 
           if (mbs instanceof DelaySkill delaySkill) {
              AbstractSkill.DelayedSkill ds = new AbstractSkill.DelayedSkill(data, skillqueue);
-             if (data.isAsync()) {
+-            if (data.isAsync()) {
 -               Schedulers.async().runLater(ds, delaySkill.getTicks(data));
-+               Bukkit.getAsyncScheduler()
-+                  .runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), delaySkill.getTicks(data) * 50L, TimeUnit.MILLISECONDS);
++            AbstractEntity casterEntity = data.getCaster().getEntity();
++            if (casterEntity != null && casterEntity.getBukkitEntity() != null) {
++               casterEntity.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), null, delaySkill.getTicks(data));
              } else {
 -               Schedulers.of(data.getCaster().getEntity().getBukkitEntity()).runLater(ds, delaySkill.getTicks(data));
-+               data.getCaster()
-+                  .getEntity()
-+                  .getBukkitEntity()
-+                  .getScheduler()
-+                  .runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), null, delaySkill.getTicks(data));
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), delaySkill.getTicks(data));
              }
              break;
           }
-@@ -733,8 +740,9 @@
+@@ -733,8 +735,9 @@
  
        @NotNull
        @Override
