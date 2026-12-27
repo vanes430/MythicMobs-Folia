@@ -114,11 +114,13 @@ diff --git a/io/lumine/mythic/core/skills/projectiles/Projectile.java b/io/lumin
           } else {
              onHitExecution.run();
           }
-@@ -840,7 +842,7 @@
+@@ -839,8 +841,8 @@
+       public boolean start() {
           Projectile.ensureWorldUnloadListener();
           Projectile.ACTIVE_TRACKERS.add(this);
-          this.bind(() -> Projectile.ACTIVE_TRACKERS.remove(this));
+-         this.bind(() -> Projectile.ACTIVE_TRACKERS.remove(this));
 -         if (ServerVersion.isFolia()) {
++         this.bind((Terminable) () -> Projectile.ACTIVE_TRACKERS.remove(this));
 +         {
              UUID casterUUID = this.data.getCaster().getEntity().getUniqueId();
              Events.subscribe(EntityRemoveEvent.class)
@@ -186,7 +188,17 @@ diff --git a/io/lumine/mythic/core/skills/projectiles/Projectile.java b/io/lumin
                 }
              }
  
-@@ -1078,124 +1082,101 @@
+@@ -1073,129 +1077,110 @@
+ 
+       @Override
+       public <T extends AutoCloseable> T bind(T terminable) {
+-         this.components.accept((Terminable)terminable);
++         if (terminable instanceof Terminable terminable0) {
++            this.components.accept(terminable0);
++         } else {
++            this.components.accept(terminable::close);
++         }
+          return terminable;
        }
  
        @Deprecated

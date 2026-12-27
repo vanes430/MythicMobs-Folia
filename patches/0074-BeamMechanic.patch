@@ -41,7 +41,7 @@ diff --git a/io/lumine/mythic/core/skills/mechanics/BeamMechanic.java b/io/lumin
 -         this.task = Schedulers.of(BukkitAdapter.adapt(this.startLocation)).runRepeating(this, 0L, this.tickInterval);
 -         this.task.bindWith(this);
 +         this.task = Bukkit.getRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), BukkitAdapter.adapt(this.startLocation), task -> this.run(), Math.max(1L, 0L), this.tickInterval);
-+         this.bind(() -> this.task.cancel());
++         this.bind((Terminable) () -> this.task.cancel());
        }
  
        private Display createBeamDisplay() {
