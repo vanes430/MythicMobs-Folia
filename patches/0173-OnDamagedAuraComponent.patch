@@ -35,7 +35,7 @@ diff --git a/io/lumine/mythic/core/skills/auras/components/OnDamagedAuraComponen
  
                          proj.setVelocity(velocity);
 -                        Schedulers.sync().runLater(() -> proj.setVelocity(velocity), 1L);
-+                        Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> proj.setVelocity(velocity), 1L);
++                        proj.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> proj.setVelocity(velocity), null, 1L);
                       })
                 );
              this.tracker

@@ -25,7 +25,7 @@ diff --git a/io/lumine/mythic/core/skills/mechanics/LungeMechanic.java b/io/lumi
        AbstractVector moveVector = this.old ? this.doOldVelocity(context) : this.doNewVelocity(context);
        if (data.getCause() == SkillTrigger.get("JUMP")) {
 -         Schedulers.sync().runLater(() -> data.getCaster().getEntity().setVelocity(moveVector), 1L);
-+         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> data.getCaster().getEntity().setVelocity(moveVector), 1L);
++         data.getCaster().getEntity().getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> data.getCaster().getEntity().setVelocity(moveVector), null, 1L);
        } else {
           data.getCaster().getEntity().setVelocity(moveVector);
        }

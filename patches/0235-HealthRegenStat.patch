@@ -36,3 +36,36 @@ diff --git a/io/lumine/mythic/core/skills/stats/types/HealthRegenStat.java b/io/
     }
  
     @Override
+@@ -34,18 +41,22 @@
+    private void doHealing() {
+       for (PlayerData profile : MythicBukkit.inst().getPlayerManager().getKnownProfiles()) {
+          AbstractPlayer player = profile.getEntity();
+-         if (player != null && player.isOnline() && !player.isDead()) {
+-            StatRegistry registry = profile.getStatRegistry();
+-            if (registry != null) {
+-               double amount = registry.get(this);
+-               if (!(amount <= 0.0)) {
+-                  double health = player.getHealth();
+-                  double max = player.getMaxHealth();
+-                  if (!(health >= max)) {
+-                     player.setHealth(Math.min(health + amount, max));
++         if (player != null) {
++            player.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               if (player.isOnline() && !player.isDead()) {
++                  StatRegistry registry = profile.getStatRegistry();
++                  if (registry != null) {
++                     double amount = registry.get(this);
++                     if (!(amount <= 0.0)) {
++                        double health = player.getHealth();
++                        double max = player.getMaxHealth();
++                        if (!(health >= max)) {
++                           player.setHealth(Math.min(health + amount, max));
++                        }
++                     }
+                   }
+                }
+-            }
++            }, null);
+          }
+       }
+    }

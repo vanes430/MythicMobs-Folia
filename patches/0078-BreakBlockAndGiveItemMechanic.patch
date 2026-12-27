@@ -26,7 +26,7 @@ diff --git a/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechani
                    .getItemStack();
                 int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target.getLocation());
 -               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
-+               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               player.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), null, 5L);
              }
           }
        }
@@ -35,7 +35,7 @@ diff --git a/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechani
                    .getItemStack();
                 int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target);
 -               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
-+               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               player.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), null, 5L);
              }
           }
        }

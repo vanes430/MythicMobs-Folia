@@ -121,37 +121,25 @@ diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.
     }
  
     @Override
-@@ -723,7 +698,13 @@
+@@ -723,7 +698,7 @@
        ClientboundEntityEventPacket packet = new ClientboundEntityEventPacket(me, (byte)35);
        me.connection.send(packet);
        player.stopSound(Sound.ITEM_TOTEM_USE, SoundCategory.MASTER);
 -      Schedulers.async().runLater(() -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), 1L);
-+      Bukkit.getAsyncScheduler()
-+         .runDelayed(
-+            LoaderUtils.getPlugin(),
-+            task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45),
-+            50L,
-+            TimeUnit.MILLISECONDS
-+         );
++      player.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), null, 1L);
     }
  
     @Override
-@@ -735,7 +716,13 @@
+@@ -735,7 +710,7 @@
        ClientboundEntityEventPacket packet = new ClientboundEntityEventPacket(me, (byte)35);
        me.connection.send(packet);
        player.stopSound(Sound.ITEM_TOTEM_USE, SoundCategory.MASTER);
 -      Schedulers.async().runLater(() -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), 1L);
-+      Bukkit.getAsyncScheduler()
-+         .runDelayed(
-+            LoaderUtils.getPlugin(),
-+            task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45),
-+            50L,
-+            TimeUnit.MILLISECONDS
-+         );
++      player.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), null, 1L);
     }
  
     @Override
-@@ -830,7 +817,7 @@
+@@ -830,7 +805,7 @@
  
     @Override
     public BukkitAttributable getDefaultAttributes(EntityType entityType) {
@@ -160,21 +148,28 @@ diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.
        return new ImmutableAttributeMap(supplier);
     }
  
-@@ -901,7 +888,7 @@
+@@ -901,7 +876,7 @@
           0.0
        );
        double distanceSquared = radius * radius;
 -      Schedulers.async().run(() -> {
-+      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
++      Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> {
           for (org.bukkit.entity.Player player : location.getWorld().getPlayers()) {
              if (location.distanceSquared(player.getLocation()) <= distanceSquared) {
                 ((CraftPlayer)player).getHandle().connection.send(spawnItem);
-@@ -948,7 +935,7 @@
+@@ -948,13 +923,13 @@
              frog.setTongueTarget(targetHandle);
              frog.setPose(Pose.USING_TONGUE);
              frog.playSound(SoundEvents.FROG_TONGUE, 1.0F, 1.0F);
 -            Schedulers.sync().runLater(() -> {
-+            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
++            frogEntity.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
                 if (frog.isAlive()) {
                    frog.eraseTongueTarget();
                    frog.setPose(Pose.STANDING);
+                   frog.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+                }
+-            }, 10L);
++            }, null, 10L);
+             return true;
+          } else {
+             return false;
