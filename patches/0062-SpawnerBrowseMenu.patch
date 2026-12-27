@@ -1,0 +1,26 @@
+Subject: SpawnerBrowseMenu
+
+---
+diff --git a/io/lumine/mythic/core/menus/spawners/SpawnerBrowseMenu.java b/io/lumine/mythic/core/menus/spawners/SpawnerBrowseMenu.java
+--- a/io/lumine/mythic/core/menus/spawners/SpawnerBrowseMenu.java
++++ b/io/lumine/mythic/core/menus/spawners/SpawnerBrowseMenu.java
+@@ -10,7 +10,6 @@
+ import io.lumine.mythic.bukkit.utils.menu.IconBuilder;
+ import io.lumine.mythic.bukkit.utils.menu.MenuData;
+ import io.lumine.mythic.bukkit.utils.prompts.chat.ChatPrompt;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.menus.MenuManager;
+ import io.lumine.mythic.core.menus.MythicMenu;
+ import io.lumine.mythic.core.spawning.spawners.MythicSpawner;
+@@ -71,10 +70,8 @@
+          return lore;
+       }).click((context, player) -> {
+          player.closeInventory();
+-         if (ServerVersion.isFolia()) {
++         {
+             player.teleportAsync(BukkitAdapter.adapt(spawner.getLocation()));
+-         } else {
+-            player.teleport(BukkitAdapter.adapt(spawner.getLocation()));
+          }
+ 
+          player.playSound(player.getLocation(), "block.respawn_anchor.deplete", 1.0F, 2.0F);

@@ -12,12 +12,6 @@ body = """
 The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. The load()-time rainbow banner is dropped as well: its <rainbow> tag expands to §x hex-gradient color codes, and console/log files render no color — the expansion shows up as literal mojibake noise on every boot. MIGRATE: none (features dropped). DROP: bStats + load banner.
 """
 
-[entries."io/lumine/mythic/bukkit/utils/Schedulers.java"]
-subject = "Schedulers: Folia-only scheduling, drop BukkitRunnable sync path"
-body = """
-Canvas-only build: sync() always returns the Paper global scheduler, of(entity/location) always return the Paper entity/region schedulers, and the legacy SyncScheduler/LumineTask (BukkitRunnable) pair plus the unused bukkit() accessor are deleted. ensureSync/runOnRegion keep their semantics on Folia threads. No behavior change on Folia; the non-Folia branches could never run on Canvas.
-"""
-
 [entries."io/lumine/mythic/core/skills/ParticleMaker.java"]
 subject = "ParticleMaker: async packet sends via Folia async scheduler"
 body = """

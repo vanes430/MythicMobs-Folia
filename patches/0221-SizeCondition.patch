@@ -1,0 +1,42 @@
+Subject: SizeCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/SizeCondition.java b/io/lumine/mythic/core/skills/conditions/all/SizeCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/SizeCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/SizeCondition.java
+@@ -1,18 +1,18 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedInt;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.entity.Phantom;
+ import org.bukkit.entity.Slime;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "size", aliases = "mobSize", description = "Checks against the entity's size")
+ public class SizeCondition extends SkillCondition implements IEntityCondition {
+@@ -30,9 +30,10 @@
+          return false;
+       } else {
+          LivingEntity le = (LivingEntity)entity.getBukkitEntity();
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(le)) {
+-            Boolean result = Schedulers.of(le).supply(() -> this.checkSize(le)).join();
+-            return result != null ? result : false;
++         if (!Bukkit.isOwnedByCurrentRegion(le)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            le.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkSize(le)), null);
++            return future.join();
+          } else {
+             return this.checkSize(le);
+          }

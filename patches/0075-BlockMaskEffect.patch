@@ -1,0 +1,35 @@
+Subject: BlockMaskEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/BlockMaskEffect.java b/io/lumine/mythic/core/skills/mechanics/BlockMaskEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/BlockMaskEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/BlockMaskEffect.java
+@@ -19,9 +19,9 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillAudience;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -177,7 +177,7 @@
+             Map<BlockMaskEffect.MaskArea, BlockMaskEffect.MaskGroup> maskedLocations = groupByArea(blocksToMask.keySet());
+             long maskId = registerActiveMasks(audience, maskedLocations);
+             this.getPlugin().getVolatileCodeHandler().getBlockHandler().sendMultiBlockChange(audience, blocksToMask);
+-            Schedulers.of(data.getCaster().getEntity().getBukkitEntity()).runLater(() -> {
++            data.getCaster().getEntity().getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                Map<Map<AbstractLocation, AbstractBlock>, List<AbstractPlayer>> unmaskChanges = collectOwnedUnmaskChanges(audience, maskedLocations, maskId);
+                Location lll = BukkitAdapter.adapt(location);
+                if (lll.getChunk().isLoaded()) {
+@@ -185,7 +185,7 @@
+                      this.getPlugin().getVolatileCodeHandler().getBlockHandler().sendMultiBlockChange(entry.getValue(), entry.getKey());
+                   }
+                }
+-            }, duration);
++            }, null, duration);
+          } else {
+             this.getPlugin().getVolatileCodeHandler().getBlockHandler().sendMultiBlockChange(audience, blocksToMask);
+          }

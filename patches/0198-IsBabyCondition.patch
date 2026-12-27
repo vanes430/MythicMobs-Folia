@@ -1,0 +1,39 @@
+Subject: IsBabyCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/IsBabyCondition.java b/io/lumine/mythic/core/skills/conditions/all/IsBabyCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/IsBabyCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/IsBabyCondition.java
+@@ -1,15 +1,15 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Ageable;
+ import org.bukkit.entity.Entity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Pine", name = "isBaby", aliases = {}, description = "If the target is a baby")
+ public class IsBabyCondition extends SkillCondition implements IEntityCondition {
+@@ -26,7 +26,12 @@
+          if (!(e instanceof Ageable age)) {
+             return false;
+          } else {
+-            return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(e) ? Schedulers.of(e).supply(() -> !age.isAdult()).join() : !age.isAdult();
++            if (!Bukkit.isOwnedByCurrentRegion(e)) {
++               CompletableFuture<Boolean> future = new CompletableFuture<>();
++               e.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(!age.isAdult()), null);
++               return future.join();
++            }
++            return !age.isAdult();
+          }
+       }
+    }

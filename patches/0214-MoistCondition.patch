@@ -1,0 +1,41 @@
+Subject: MoistCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/MoistCondition.java b/io/lumine/mythic/core/skills/conditions/all/MoistCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/MoistCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/MoistCondition.java
+@@ -1,17 +1,17 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.ILocationCondition;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.Location;
+ import org.bukkit.block.data.BlockData;
+ import org.bukkit.block.data.type.Farmland;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Joshinn", name = "ismoist", aliases = "moist", description = "Whether or not a location of farmland is moist.")
+ public class MoistCondition extends SkillCondition implements ILocationCondition {
+@@ -22,9 +22,10 @@
+    @Override
+    public boolean check(AbstractLocation l) {
+       Location location = BukkitAdapter.adapt(l);
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-         Boolean result = Schedulers.of(location).supply(() -> this.checkMoist(location)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(location)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> future.complete(this.checkMoist(location)));
++         return future.join();
+       } else {
+          return this.checkMoist(location);
+       }

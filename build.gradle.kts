@@ -29,7 +29,8 @@ repositories {
     maven("https://maven.canvasmc.io/releases")
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://libraries.minecraft.net/")
-    maven("https://nexus.phoenixdevt.fr/repository/maven-public/") // Spigot 26.1.2 server jar (NMS classes for volatilecode)
+    maven("https://maven.enginehub.org/repo/") // WorldEdit API (WEPasteSchematicMechanic, Regions)
+    maven("https://jitpack.io") // VaultAPI (VaultSupport)
     maven("https://mvn.lumine.io/repository/maven-public/") // MythicCrucible-API (compile-only)
     mavenLocal()
 }
@@ -57,16 +58,21 @@ dependencies {
     // MythicLib-Folia (runtime provider is the MythicLib plugin itself)
     compileOnly(libs.mythiclib.dist)
 
-    // Spigot 26.1.2 server jar: NMS + CraftBukkit classes referenced by the
-    // v26_1 volatilecode sources (canvas-api ships neither). Compile-only;
-    // the Canvas server provides them at runtime.
-    compileOnly("org.spigotmc:spigot:26.1.2-R0.1-SNAPSHOT") { isTransitive = false }
-    // NMS types referenced by spigot server classes (com.mojang.serialization.Keyable, jspecify annotations)
+    // Paper 26.1.2 server jar (build 74): NMS + CraftBukkit + Moonrise patch
+    // classes referenced by the v26_1 volatilecode sources (canvas-api ships
+    // none of them). Compile-only; the Canvas server provides them at runtime.
+    compileOnly(files("libs/paper/paper-26.1.2-74.jar"))
+    // NMS types referenced by the Paper server jar (com.mojang.serialization.Keyable, jspecify annotations)
     compileOnly(libs.datafixerupper)
     compileOnly(libs.jspecify)
     // MythicCrucible API (CrucibleSupport interface signatures; runtime provider is
     // the MythicCrucible plugin itself when installed)
     compileOnly(libs.mythiccrucible.api) { isTransitive = false }
+    // Optional plugin APIs referenced by compatibility/integration classes
+    compileOnly("com.sk89q.worldedit:worldedit-core:7.4.6")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
+    compileOnly("net.luckperms:api:5.4")
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
 
     // Original MythicMobs jar (local, proprietary — internal classes we reference)
     compileOnly(files(originalJar))
@@ -117,7 +123,7 @@ tasks.named<Jar>("jar") {
         // Metrics trees removed entirely (no leftover empty dir entries)
         exclude("io/lumine/mythic/metrics/**")
         exclude("io/lumine/mythic/bukkit/metrics/**")
-        // Pre-26.1 volatile adapters: never selected on Canvas 26.1.2
+        // Every volatile adapter except v26_1 is dead on Canvas 26.1.2
         // (ServerVersion maps 26.1.2 -> v26_1 only). Keep v26_1 + disabled.
         exclude("io/lumine/mythic/core/volatilecode/v1_20_R1/**")
         exclude("io/lumine/mythic/core/volatilecode/v1_20_R3/**")
@@ -127,6 +133,8 @@ tasks.named<Jar>("jar") {
         exclude("io/lumine/mythic/core/volatilecode/v1_21_R5/**")
         exclude("io/lumine/mythic/core/volatilecode/v1_21_R6/**")
         exclude("io/lumine/mythic/core/volatilecode/v1_21_R7/**")
+        exclude("io/lumine/mythic/core/volatilecode/v26_2/**")
+        exclude("io/lumine/mythic/core/volatilecode/v26_3/**")
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_20_R1.class")
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_20_R3.class")
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R1.class")
@@ -135,6 +143,8 @@ tasks.named<Jar>("jar") {
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R5.class")
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R6.class")
         exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v1_21_R7.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v26_2.class")
+        exclude("io/lumine/mythic/core/volatilecode/VolatileCodeEnabled_v26_3.class")
         // Shaded libraries moved to Paper `libraries:` (see resources/plugin.yml):
         // jOOQ/commons-math3/lang3/pool2/httpclient tree, relocated Caffeine and Jedis.
         exclude("io/lumine/mythic/bukkit/utils/lib/**")

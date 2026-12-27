@@ -1,0 +1,58 @@
+Subject: AuraExecutor
+
+---
+diff --git a/io/lumine/mythic/core/skills/auras/AuraExecutor.java b/io/lumine/mythic/core/skills/auras/AuraExecutor.java
+--- a/io/lumine/mythic/core/skills/auras/AuraExecutor.java
++++ b/io/lumine/mythic/core/skills/auras/AuraExecutor.java
+@@ -12,9 +12,9 @@
+ import io.lumine.mythic.bukkit.events.MythicPlayerLoadedEvent;
+ import io.lumine.mythic.bukkit.events.MythicPlayerQuitEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.terminable.Terminable;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.composite.CompositeTerminable;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import io.lumine.mythic.core.players.PlayerData;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+@@ -27,6 +27,7 @@
+ import java.util.UUID;
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.TimeUnit;
+ import java.util.stream.Collectors;
+ import org.bukkit.Bukkit;
+ import org.bukkit.command.CommandSender;
+@@ -39,13 +40,20 @@
+    private ConcurrentHashMap<UUID, AuraRegistry> auraRegistries = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, SkillMechanic> persistentMechanics = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, Map<String, AuraPersistenceData>> unloadedAuras = new ConcurrentHashMap<>();
+-   private Terminable garbageCollector;
++   private ScheduledTask garbageCollector;
+    private final CompositeTerminable registry = CompositeTerminable.create();
+ 
+    public AuraExecutor(MythicPlugin core, SkillExecutor skillManager) {
+       this.core = core;
+       this.skillManager = skillManager;
+-      this.garbageCollector = Schedulers.async().runRepeating(() -> this.auraRegistries.values().forEach(registry -> {}), 20L, 100L);
++      this.garbageCollector = Bukkit.getAsyncScheduler()
++         .runAtFixedRate(
++            LoaderUtils.getPlugin(),
++            task -> this.auraRegistries.values().forEach(registry -> {}),
++            Math.max(1L, 20L) * 50L,
++            100L * 50L,
++            TimeUnit.MILLISECONDS
++         );
+       Events.subscribe(MythicPlayerLoadedEvent.class, EventPriority.MONITOR)
+          .handler(event -> this.restorePersistentAuras(event.getPlayerData()))
+          .bindWith(this.registry);
+@@ -55,7 +63,7 @@
+    }
+ 
+    public void shutdown() {
+-      this.garbageCollector.terminate();
++      this.garbageCollector.cancel();
+       this.registry.terminate();
+    }
+ 

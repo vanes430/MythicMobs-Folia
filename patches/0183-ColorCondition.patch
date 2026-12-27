@@ -1,0 +1,43 @@
+Subject: ColorCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/ColorCondition.java b/io/lumine/mythic/core/skills/conditions/all/ColorCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/ColorCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/ColorCondition.java
+@@ -1,12 +1,11 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -17,6 +16,7 @@
+ import org.bukkit.entity.Parrot;
+ import org.bukkit.entity.TraderLlama;
+ import org.bukkit.material.Colorable;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Phil", name = "color", aliases = "clr", description = "Checks for entity's color")
+ public class ColorCondition extends SkillCondition implements IEntityCondition {
+@@ -31,9 +31,10 @@
+    @Override
+    public boolean check(AbstractEntity e) {
+       Entity target = e.getBukkitEntity();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(target)) {
+-         Boolean result = Schedulers.of(target).supply(() -> this.checkColor(e, target)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(target)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         target.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkColor(e, target)), null);
++         return future.join();
+       } else {
+          return this.checkColor(e, target);
+       }

@@ -1,0 +1,34 @@
+Subject: FeedSkill
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/FeedSkill.java b/io/lumine/mythic/core/skills/mechanics/FeedSkill.java
+--- a/io/lumine/mythic/core/skills/mechanics/FeedSkill.java
++++ b/io/lumine/mythic/core/skills/mechanics/FeedSkill.java
+@@ -7,12 +7,13 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "feed", description = "Feeds the target entity")
+ public class FeedSkill extends SkillMechanic implements ITargetedEntitySkill {
+@@ -60,7 +61,11 @@
+ 
+             target.asPlayer().setFoodSaturation(saturation);
+          };
+-         Schedulers.runOnRegion(target.getBukkitEntity(), applyRunnable);
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            applyRunnable.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> applyRunnable.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       } else {
+          return SkillResult.INVALID_TARGET;

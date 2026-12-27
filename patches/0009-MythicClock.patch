@@ -1,0 +1,152 @@
+Subject: MythicClock
+
+---
+diff --git a/io/lumine/mythic/bukkit/clock/MythicClock.java b/io/lumine/mythic/bukkit/clock/MythicClock.java
+--- a/io/lumine/mythic/bukkit/clock/MythicClock.java
++++ b/io/lumine/mythic/bukkit/clock/MythicClock.java
+@@ -2,27 +2,28 @@
+ 
+ import com.google.common.collect.Lists;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.config.ConfigExecutor;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.variables.types.MetaSkillVariable;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.locks.ReentrantLock;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ 
+ public class MythicClock extends ReloadableModule<MythicBukkit> {
+-   private Task secondPassClock;
+-   private Task syncClock;
+-   private Task savingClock;
+-   private Task spawningClock;
+-   private Task randomSpawningClock;
+-   private Task skillClock;
+-   private Task threatClock;
+-   private Task cleanupClock;
++   private ScheduledTask secondPassClock;
++   private ScheduledTask syncClock;
++   private ScheduledTask savingClock;
++   private ScheduledTask spawningClock;
++   private ScheduledTask randomSpawningClock;
++   private ScheduledTask skillClock;
++   private ScheduledTask threatClock;
++   private ScheduledTask cleanupClock;
+    private int ticker;
+    private long skillClockIteration = 0L;
+    private List<Runnable> secondPass = Lists.newArrayList();
+@@ -37,47 +38,66 @@
+ 
+    public void load(MythicBukkit plugin) {
+       ConfigExecutor configManager = plugin.getConfiguration();
+-      this.secondPassClock = Schedulers.sync().runRepeating(this::runSecondPass, 20L, 20L);
+-      this.savingClock = Schedulers.async().runRepeating(this::runSavingClock, 0L, configManager.getClockIntervalSaving() * 20);
+-      this.spawningClock = Schedulers.sync().runRepeating(this::runSpawningClock, 0L, configManager.getClockSpawningInterval() * 20);
+-      this.randomSpawningClock = Schedulers.sync().runRepeating(this::runRandomSpawningClock, 0L, configManager.getClockIntervalRandomSpawning());
+-      this.cleanupClock = Schedulers.sync().runRepeating(this::runCleanupClock, 0L, configManager.getClockCleaningInterval());
+-      this.threatClock = Schedulers.sync().runRepeating(this::runThreatClock, 0L, 20L);
+-      if (ServerVersion.isFolia()) {
+-         this.skillClock = Schedulers.async().runRepeating(this::runSkillClockFolia, 0L, configManager.getClockIntervalMain());
+-      } else {
+-         this.skillClock = Schedulers.async().runRepeating(this::runSkillClock, 0L, configManager.getClockIntervalMain());
++      this.secondPassClock = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.runSecondPass(), 20L, 20L);
++      this.savingClock = Bukkit.getAsyncScheduler()
++         .runAtFixedRate(
++            LoaderUtils.getPlugin(),
++            task -> this.runSavingClock(),
++            Math.max(1L, 0L) * 50L,
++            configManager.getClockIntervalSaving() * 20L * 50L,
++            TimeUnit.MILLISECONDS
++         );
++      this.spawningClock = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.runSpawningClock(), Math.max(1L, 0L), configManager.getClockSpawningInterval() * 20L);
++      this.randomSpawningClock = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(
++            LoaderUtils.getPlugin(), task -> this.runRandomSpawningClock(), Math.max(1L, 0L), configManager.getClockIntervalRandomSpawning()
++         );
++      this.cleanupClock = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.runCleanupClock(), Math.max(1L, 0L), configManager.getClockCleaningInterval());
++      this.threatClock = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.runThreatClock(), Math.max(1L, 0L), 20L);
++      {
++         this.skillClock = Bukkit.getAsyncScheduler()
++            .runAtFixedRate(
++               LoaderUtils.getPlugin(),
++               task -> this.runSkillClockFolia(),
++               Math.max(1L, 0L) * 50L,
++               configManager.getClockIntervalMain() * 50L,
++               TimeUnit.MILLISECONDS
++            );
+       }
+    }
+ 
+    @Override
+    public void unload() {
+       if (this.secondPassClock != null) {
+-         this.secondPassClock.terminate();
++         this.secondPassClock.cancel();
+       }
+ 
+       if (this.syncClock != null) {
+-         this.syncClock.terminate();
++         this.syncClock.cancel();
+       }
+ 
+       if (this.savingClock != null) {
+-         this.savingClock.terminate();
++         this.savingClock.cancel();
+       }
+ 
+       if (this.skillClock != null) {
+-         this.skillClock.terminate();
++         this.skillClock.cancel();
+       }
+ 
+       if (this.spawningClock != null) {
+-         this.spawningClock.terminate();
++         this.spawningClock.cancel();
+       }
+ 
+       if (this.randomSpawningClock != null) {
+-         this.randomSpawningClock.terminate();
++         this.randomSpawningClock.cancel();
+       }
+ 
+       if (this.threatClock != null) {
+-         this.threatClock.terminate();
++         this.threatClock.cancel();
+       }
+    }
+ 
+@@ -123,7 +143,7 @@
+    }
+ 
+    public void queueAfterLoad(Runnable r) {
+-      Schedulers.sync().runLater(r, 5L);
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> r.run(), 5L);
+    }
+ 
+    public void queuePostReload(Runnable r) {
+@@ -212,7 +232,11 @@
+          this.getPlugin().getTimingsHandler().markThreatTablesNew();
+          this.getPlugin().getMobManager().getMobsInCombat().forEach(am -> {
+             if (am.getEntity() != null && am.getEntity().getBukkitEntity() != null) {
+-               Schedulers.ensureSync(am.getEntity().getBukkitEntity(), () -> am.getThreatTable().tickThreat());
++               if (Bukkit.isOwnedByCurrentRegion(am.getEntity().getBukkitEntity())) {
++                  am.getThreatTable().tickThreat();
++               } else {
++                  am.getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> am.getThreatTable().tickThreat(), null);
++               }
+             } else {
+                am.getThreatTable().tickThreat();
+             }

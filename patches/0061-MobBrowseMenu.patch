@@ -1,0 +1,43 @@
+Subject: MobBrowseMenu
+
+---
+diff --git a/io/lumine/mythic/core/menus/mobs/MobBrowseMenu.java b/io/lumine/mythic/core/menus/mobs/MobBrowseMenu.java
+--- a/io/lumine/mythic/core/menus/mobs/MobBrowseMenu.java
++++ b/io/lumine/mythic/core/menus/mobs/MobBrowseMenu.java
+@@ -4,10 +4,10 @@
+ import io.lumine.mythic.api.packs.Pack;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.commands.CommandHelper;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.menu.EditableMenuBuilder;
+ import io.lumine.mythic.bukkit.utils.menu.MenuData;
+ import io.lumine.mythic.bukkit.utils.prompts.chat.ChatPrompt;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.config.MythicConfigImpl;
+ import io.lumine.mythic.core.menus.MenuManager;
+ import io.lumine.mythic.core.menus.MythicMenu;
+@@ -17,6 +17,7 @@
+ import java.util.Comparator;
+ import java.util.List;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ public class MobBrowseMenu extends MythicMenu<MobMenuContext> {
+@@ -167,7 +168,7 @@
+                               this.getPlugin().getMobManager().registerMob(name, newMob);
+                               CommandHelper.sendSuccess(player, "Created new mob " + name + "...");
+                               MobEditorMenuContext ctx = new MobEditorMenuContext(newMob, context);
+-                              Schedulers.sync().run(() -> this.getPlugin().getMenuManager().getMobEditorMenu().open(player, ctx));
++                              Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> this.getPlugin().getMenuManager().getMobEditorMenu().open(player, ctx));
+                               return ChatPrompt.Response.ACCEPTED;
+                            }
+ 
+@@ -188,6 +189,7 @@
+                               return ChatPrompt.Response.TRY_AGAIN;
+                            }
+                         }
++                        return ChatPrompt.Response.ACCEPTED;
+                      }).thenAcceptSync(in -> {
+                         if (in.getResponse().equalsIgnoreCase("cancel")) {
+                            context.openMenu(player);

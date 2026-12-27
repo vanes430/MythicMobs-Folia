@@ -1,0 +1,180 @@
+Subject: VolatileEntityHandlerImpl
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.java b/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/VolatileEntityHandlerImpl.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.volatilecode.v26_1;
+ 
++import org.bukkit.Bukkit;
+ import com.google.common.cache.Cache;
+ import com.google.common.cache.CacheBuilder;
+ import com.google.common.collect.Lists;
+@@ -13,13 +14,11 @@
+ import io.lumine.mythic.api.volatilecode.handlers.VolatileEntityHandler;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.attributes.BukkitAttributable;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.reflection.Reflector;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.glow.GlowColor;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+@@ -36,6 +35,7 @@
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.UUID;
++import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.ExecutionException;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicInteger;
+@@ -153,7 +153,7 @@
+          buf.writeEnum(color);
+          ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Component.empty());
+          ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, Component.empty());
+-         buf.writeCollection(List.of(), FriendlyByteBuf::writeUtf);
++         buf.writeCollection(List.<String>of(), FriendlyByteBuf::writeUtf);
+          ClientboundSetPlayerTeamPacket teamPacket = (ClientboundSetPlayerTeamPacket)ClientboundSetPlayerTeamPacket.STREAM_CODEC.decode(buf);
+          ((CraftPlayer)BukkitAdapter.adapt(player)).getHandle().connection.send(teamPacket);
+       }
+@@ -489,8 +489,10 @@
+ 
+    @Override
+    public boolean isEntityInMotion(AbstractEntity entity, boolean exact) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
+-         return Schedulers.of(entity.getBukkitEntity()).supply(() -> this.isEntityInMotion(entity, exact)).join();
++      if (!Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++         CompletableFuture<Boolean> motionFuture = new CompletableFuture<>();
++         entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> motionFuture.complete(this.isEntityInMotion(entity, exact)), null);
++         return motionFuture.join();
+       }
+ 
+       if (entity.isLiving()) {
+@@ -518,8 +520,10 @@
+ 
+    @Override
+    public AbstractVector getEntityMotion(AbstractEntity entity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
+-         return Schedulers.of(entity.getBukkitEntity()).supply(() -> this.getEntityMotion(entity)).join();
++      if (!Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++         CompletableFuture<AbstractVector> motionFuture = new CompletableFuture<>();
++         entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> motionFuture.complete(this.getEntityMotion(entity)), null);
++         return motionFuture.join();
+       } else if (entity.isLiving()) {
+          LivingEntity e = (LivingEntity)((CraftEntity)entity.getBukkitEntity()).getHandle();
+          Vec3 position = e.position();
+@@ -587,8 +591,8 @@
+          me.setYBodyRot(yaw);
+          me.setXRot(pitch);
+       };
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity)) {
+-         Schedulers.of(entity).run(run);
++      if (!Bukkit.isOwnedByCurrentRegion(entity)) {
++         entity.getScheduler().run(LoaderUtils.getPlugin(), task -> run.run(), null);
+       } else {
+          run.run();
+       }
+@@ -660,38 +664,9 @@
+       Entity entity = ((CraftEntity)target.getBukkitEntity()).getHandle();
+       ServerLevel level = (ServerLevel)entity.level();
+       if (!ticking || !entity.isRemoved() && level.isPositionEntityTicking(entity.blockPosition())) {
+-         if (ServerVersion.isFolia()) {
+-            return FoliaEntityTicking.setTicking(level, entity, Entity.class, ticking);
+-         }
+-
+-         if (entityTickList == null) {
+-            for (Field field : ServerLevel.class.getDeclaredFields()) {
+-               if (field.getType() == EntityTickList.class) {
+-                  field.setAccessible(true);
+-                  entityTickList = field;
+-               }
+-            }
+-         }
+-
+-         try {
+-            EntityTickList list = (EntityTickList)entityTickList.get(level);
+-            if (ticking) {
+-               list.add(entity);
+-               return true;
+-            }
+-
+-            if (!list.contains(entity)) {
+-               return false;
+-            }
+-
+-            list.remove(entity);
+-            return true;
+-         } catch (IllegalAccessException ex) {
+-            throw new IllegalStateException(ex);
+-         }
+-      } else {
+-         return false;
++         return FoliaEntityTicking.setTicking(level, entity, Entity.class, ticking);
+       }
++      return false;
+    }
+ 
+    @Override
+@@ -723,7 +698,13 @@
+       ClientboundEntityEventPacket packet = new ClientboundEntityEventPacket(me, (byte)35);
+       me.connection.send(packet);
+       player.stopSound(Sound.ITEM_TOTEM_USE, SoundCategory.MASTER);
+-      Schedulers.async().runLater(() -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), 1L);
++      Bukkit.getAsyncScheduler()
++         .runDelayed(
++            LoaderUtils.getPlugin(),
++            task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45),
++            50L,
++            TimeUnit.MILLISECONDS
++         );
+    }
+ 
+    @Override
+@@ -735,7 +716,13 @@
+       ClientboundEntityEventPacket packet = new ClientboundEntityEventPacket(me, (byte)35);
+       me.connection.send(packet);
+       player.stopSound(Sound.ITEM_TOTEM_USE, SoundCategory.MASTER);
+-      Schedulers.async().runLater(() -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45), 1L);
++      Bukkit.getAsyncScheduler()
++         .runDelayed(
++            LoaderUtils.getPlugin(),
++            task -> this.sendPlayerFakeInventoryItem(target, player.getInventory().getItemInOffHand(), 45),
++            50L,
++            TimeUnit.MILLISECONDS
++         );
+    }
+ 
+    @Override
+@@ -830,7 +817,7 @@
+ 
+    @Override
+    public BukkitAttributable getDefaultAttributes(EntityType entityType) {
+-      AttributeSupplier supplier = DefaultAttributes.getSupplier(CraftEntityType.bukkitToMinecraft(entityType));
++      AttributeSupplier supplier = DefaultAttributes.getSupplier((net.minecraft.world.entity.EntityType)CraftEntityType.bukkitToMinecraft(entityType));
+       return new ImmutableAttributeMap(supplier);
+    }
+ 
+@@ -901,7 +888,7 @@
+          0.0
+       );
+       double distanceSquared = radius * radius;
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          for (org.bukkit.entity.Player player : location.getWorld().getPlayers()) {
+             if (location.distanceSquared(player.getLocation()) <= distanceSquared) {
+                ((CraftPlayer)player).getHandle().connection.send(spawnItem);
+@@ -948,7 +935,7 @@
+             frog.setTongueTarget(targetHandle);
+             frog.setPose(Pose.USING_TONGUE);
+             frog.playSound(SoundEvents.FROG_TONGUE, 1.0F, 1.0F);
+-            Schedulers.sync().runLater(() -> {
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                if (frog.isAlive()) {
+                   frog.eraseTongueTarget();
+                   frog.setPose(Pose.STANDING);

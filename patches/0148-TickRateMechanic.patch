@@ -1,0 +1,106 @@
+Subject: TickRateMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/TickRateMechanic.java b/io/lumine/mythic/core/skills/mechanics/TickRateMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/TickRateMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/TickRateMechanic.java
+@@ -10,17 +10,17 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.api.volatilecode.handlers.VolatileEntityHandler;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.promise.Promise;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(name = "tickRate", description = "Slows down the target. Players get a slower client, other entities are ticked less often by the server")
+ public class TickRateMechanic extends SkillMechanic implements ITargetedEntitySkill {
+@@ -62,12 +62,20 @@
+       if (!target.isPlayer()) {
+          float tickRate = stopped ? 0.0F : Math.max(1.0F, Math.min(20.0F, value));
+          int ticks = this.duration.get(data, target).getTicks();
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> this.setEntityTickRate(handler, target, tickRate, ticks));
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            this.setEntityTickRate(handler, target, tickRate, ticks);
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> this.setEntityTickRate(handler, target, tickRate, ticks), null);
++         }
+          return SkillResult.SUCCESS;
+       }
+ 
+       AbstractPlayer player = target.asPlayer();
+-      target.getMetadata("clienttickrate").ifPresent(task -> ((Promise)task).cancel());
++      target.getMetadata("clienttickrate").ifPresent(task -> {
++         if (task instanceof ScheduledTask scheduledTask) {
++            scheduledTask.cancel();
++         }
++      });
+       target.removeMetadata("clienttickrate");
+       if (this.reset) {
+          handler.resetPlayerTickRate(player);
+@@ -77,12 +85,13 @@
+       handler.setPlayerTickRate(player, value, stopped);
+       int ticks = this.duration.get(data, target).getTicks();
+       if (ticks > 0) {
+-         target.setMetadata("clienttickrate", Schedulers.of(target.getBukkitEntity()).runLater(() -> {
++         ScheduledTask expireTask = target.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
+             target.removeMetadata("clienttickrate");
+             if (player.isOnline()) {
+                handler.resetPlayerTickRate(player);
+             }
+-         }, ticks));
++         }, null, ticks);
++         target.setMetadata("clienttickrate", expireTask);
+       }
+ 
+       return SkillResult.SUCCESS;
+@@ -92,8 +101,8 @@
+       TickRateMechanic.EntityTickRate previous = target.getMetadata("clienttickrate").orElse(null) instanceof TickRateMechanic.EntityTickRate state
+          ? state
+          : null;
+-      if (previous != null) {
+-         previous.task.stop();
++      if (previous != null && previous.task != null) {
++         previous.task.cancel();
+       }
+ 
+       if (this.reset) {
+@@ -105,7 +114,7 @@
+          TickRateMechanic.EntityTickRate state = new TickRateMechanic.EntityTickRate(
+             handler, target, tickRate, ticks > 0 ? ticks : -1, previous != null && previous.suspended
+          );
+-         state.task = Schedulers.of(target.getBukkitEntity()).runRepeating(state, 1L, 1L);
++         state.task = target.getBukkitEntity().getScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> state.run(), null, 1L, 1L);
+          target.setMetadata("clienttickrate", state);
+       }
+    }
+@@ -117,7 +126,7 @@
+       private int remaining;
+       private boolean suspended;
+       private float budget;
+-      private Task task;
++      private ScheduledTask task;
+ 
+       private EntityTickRate(VolatileEntityHandler handler, AbstractEntity entity, float rate, int remaining, boolean suspended) {
+          this.handler = handler;
+@@ -142,7 +151,9 @@
+                this.suspended = true;
+             }
+          } else {
+-            this.task.stop();
++            if (this.task != null) {
++               this.task.cancel();
++            }
+             this.entity.removeMetadata("clienttickrate");
+             this.resume();
+          }

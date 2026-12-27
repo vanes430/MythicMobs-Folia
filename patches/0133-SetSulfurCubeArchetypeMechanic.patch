@@ -1,0 +1,38 @@
+Subject: SetSulfurCubeArchetypeMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetSulfurCubeArchetypeMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetSulfurCubeArchetypeMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetSulfurCubeArchetypeMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetSulfurCubeArchetypeMechanic.java
+@@ -7,13 +7,14 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+ 
+ @MythicMechanic(name = "setSulfurCubeArchetype", description = "Sets the archetype of the target sulfur cube")
+@@ -38,9 +39,12 @@
+ 
+       Entity bukkitTarget = target.getBukkitEntity();
+       String archetype = this.archetype.get(data, target);
+-      Schedulers.runOnRegion(
+-         bukkitTarget, () -> this.getPlugin().getVolatileCodeHandler().getCompatibilityHandler().setSulfurCubeArchetype(bukkitTarget, archetype)
+-      );
++      Runnable applyRunnable = () -> this.getPlugin().getVolatileCodeHandler().getCompatibilityHandler().setSulfurCubeArchetype(bukkitTarget, archetype);
++      if (Bukkit.isOwnedByCurrentRegion(bukkitTarget)) {
++         applyRunnable.run();
++      } else {
++         bukkitTarget.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

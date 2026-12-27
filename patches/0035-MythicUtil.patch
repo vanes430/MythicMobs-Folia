@@ -1,0 +1,25 @@
+Subject: MythicUtil
+
+---
+diff --git a/io/lumine/mythic/core/utils/MythicUtil.java b/io/lumine/mythic/core/utils/MythicUtil.java
+--- a/io/lumine/mythic/core/utils/MythicUtil.java
++++ b/io/lumine/mythic/core/utils/MythicUtil.java
+@@ -2,9 +2,7 @@
+ 
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.adapters.AbstractVector;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.promise.Promise;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import java.lang.reflect.Field;
+ import java.math.BigInteger;
+ import java.security.MessageDigest;
+@@ -111,7 +109,7 @@
+    public static LivingEntity getTargetedEntity(Player player) {
+       int range = 32;
+       List<Entity> ne;
+-      if (ServerVersion.isFolia() ? !FoliaHelper.isOwnedByCurrentRegion(player) : !Bukkit.isPrimaryThread()) {
++      if (!Bukkit.isOwnedByCurrentRegion(player)) {
+          try {
+             ne = Promise.<List<Entity>>supplyingSync(() -> player.getNearbyEntities(range, range, range)).get();
+          } catch (InterruptedException | ExecutionException e) {

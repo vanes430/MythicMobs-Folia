@@ -1,0 +1,40 @@
+Subject: Regions
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/worldedit/Regions.java b/io/lumine/mythic/bukkit/utils/worldedit/Regions.java
+--- a/io/lumine/mythic/bukkit/utils/worldedit/Regions.java
++++ b/io/lumine/mythic/bukkit/utils/worldedit/Regions.java
+@@ -25,9 +25,9 @@
+ import com.sk89q.worldedit.world.World;
+ import com.sk89q.worldedit.world.block.BaseBlock;
+ import com.sk89q.worldedit.world.block.BlockTypes;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.serialize.Locus;
+ import io.lumine.mythic.bukkit.utils.serialize.Position;
+ import java.io.File;
+@@ -39,6 +39,7 @@
+ import java.util.Optional;
+ import java.util.Set;
+ import java.util.function.Consumer;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.entity.Player;
+ 
+@@ -556,7 +557,13 @@
+                      i++;
+                   }
+ 
+-                  Schedulers.sync().runLater(() -> setBlock(faweWorld, BlockVector3.at(ax, ay, az), state), i);
++                  long delayTicks = i;
++                  if (delayTicks <= 0L) {
++                     Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> setBlock(faweWorld, BlockVector3.at(ax, ay, az), state));
++                  } else {
++                     Bukkit.getGlobalRegionScheduler()
++                        .runDelayed(LoaderUtils.getPlugin(), task -> setBlock(faweWorld, BlockVector3.at(ax, ay, az), state), delayTicks);
++                  }
+                }
+             }
+          }

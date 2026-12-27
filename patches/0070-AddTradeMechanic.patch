@@ -1,0 +1,46 @@
+Subject: AddTradeMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/AddTradeMechanic.java b/io/lumine/mythic/core/skills/mechanics/AddTradeMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/AddTradeMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/AddTradeMechanic.java
+@@ -9,7 +9,7 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.entities.properties.MerchantProperty;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -18,6 +18,7 @@
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.concurrent.atomic.AtomicInteger;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Villager;
+ import org.bukkit.entity.Villager.Profession;
+ import org.bukkit.inventory.ItemStack;
+@@ -90,7 +91,7 @@
+    @Override
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       if (target.getBukkitEntity() instanceof Merchant merchant) {
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> {
++         Runnable applyTrade = () -> {
+             if (merchant instanceof Villager villager && villager.getProfession() == Profession.NONE) {
+                villager.setProfession(Profession.NITWIT);
+             }
+@@ -112,7 +113,12 @@
+                   merchant.setRecipes(recipes);
+                }
+             }
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            applyTrade.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> applyTrade.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       } else {
+          return SkillResult.INVALID_TARGET;

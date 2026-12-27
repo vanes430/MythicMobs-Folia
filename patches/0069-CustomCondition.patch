@@ -1,0 +1,24 @@
+Subject: CustomCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/CustomCondition.java b/io/lumine/mythic/core/skills/conditions/CustomCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/CustomCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/CustomCondition.java
+@@ -3,7 +3,7 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.ISkillCondition;
+ import io.lumine.mythic.bukkit.events.MythicConditionLoadEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import java.util.Optional;
+@@ -20,7 +20,7 @@
+       this.conditionName = condition;
+       this.config = mlc;
+       MythicLogger.debug(MythicLogger.DebugLevel.CONDITION, "Loading CustomCondition with name " + condition);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          MythicLogger.debug(MythicLogger.DebugLevel.CONDITION, "Attempting to Register CustomCondition: " + condition);
+          MythicConditionLoadEvent event = new MythicConditionLoadEvent(this, condition, this.conditionVar, this.config);
+          Bukkit.getServer().getPluginManager().callEvent(event);

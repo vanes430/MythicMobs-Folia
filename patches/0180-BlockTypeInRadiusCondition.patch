@@ -1,0 +1,51 @@
+Subject: BlockTypeInRadiusCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/BlockTypeInRadiusCondition.java b/io/lumine/mythic/core/skills/conditions/all/BlockTypeInRadiusCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/BlockTypeInRadiusCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/BlockTypeInRadiusCondition.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractBlockMatcher;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+@@ -8,15 +9,14 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitBlockMatcher;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedDouble;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import java.util.List;
++import java.util.concurrent.CompletableFuture;
+ import org.bukkit.Location;
+ import org.bukkit.block.Block;
+ 
+@@ -43,13 +43,14 @@
+       RangedDouble amount = new RangedDouble(this.amount.get());
+       int radius = this.radius.get();
+       Location bukkitLoc = BukkitAdapter.adapt(location);
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitLoc)) {
+-         Boolean result = Schedulers.of(bukkitLoc).supply(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(bukkitLoc)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), bukkitLoc, task -> {
+             int foundx = this.countBlocks(location, radius);
+             MythicLogger.debug(MythicLogger.DebugLevel.CONDITION, "Found {0} blocks in radius {1}", foundx, radius);
+-            return amount.equals(foundx);
+-         }).join();
+-         return result != null ? result : false;
++            future.complete(amount.equals(foundx));
++         });
++         return future.join();
+       } else {
+          int found = this.countBlocks(location, radius);
+          MythicLogger.debug(MythicLogger.DebugLevel.CONDITION, "Found {0} blocks in radius {1}", found, radius);

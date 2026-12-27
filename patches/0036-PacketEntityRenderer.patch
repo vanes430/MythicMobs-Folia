@@ -1,0 +1,40 @@
+Subject: PacketEntityRenderer
+
+---
+diff --git a/io/lumine/mythic/api/volatilecode/virtual/PacketEntityRenderer.java b/io/lumine/mythic/api/volatilecode/virtual/PacketEntityRenderer.java
+--- a/io/lumine/mythic/api/volatilecode/virtual/PacketEntityRenderer.java
++++ b/io/lumine/mythic/api/volatilecode/virtual/PacketEntityRenderer.java
+@@ -6,13 +6,12 @@
+ import io.lumine.mythic.api.adapters.AbstractVector;
+ import io.lumine.mythic.api.adapters.AbstractWorld;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import java.util.Collection;
+ import java.util.UUID;
+ import java.util.Map.Entry;
++import java.util.concurrent.CompletableFuture;
+ import java.util.function.Supplier;
+ import lombok.Generated;
+ import org.bukkit.Bukkit;
+@@ -424,12 +423,14 @@
+    @Override
+    public void mountEntity(AbstractEntity entity) {
+       int entityId;
+-      if (!ServerVersion.isFolia() || entity.getBukkitEntity() == null) {
++      if (entity.getBukkitEntity() == null) {
+          entityId = entity.getBukkitEntity().getEntityId();
+-      } else if (Bukkit.isPrimaryThread() && FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++      } else if (Bukkit.isPrimaryThread() && Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
+          entityId = entity.getBukkitEntity().getEntityId();
+       } else {
+-         entityId = Schedulers.of(entity.getBukkitEntity()).supply(() -> entity.getBukkitEntity().getEntityId()).join();
++         CompletableFuture<Integer> entityIdFuture = new CompletableFuture<>();
++         entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> entityIdFuture.complete(entity.getBukkitEntity().getEntityId()), null);
++         entityId = entityIdFuture.join();
+       }
+ 
+       int id = entityId;

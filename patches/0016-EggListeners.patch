@@ -1,0 +1,55 @@
+Subject: EggListeners
+
+---
+diff --git a/io/lumine/mythic/bukkit/listeners/EggListeners.java b/io/lumine/mythic/bukkit/listeners/EggListeners.java
+--- a/io/lumine/mythic/bukkit/listeners/EggListeners.java
++++ b/io/lumine/mythic/bukkit/listeners/EggListeners.java
+@@ -6,12 +6,13 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicMobEggEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.WorldScaling;
+ import io.lumine.mythic.core.utils.jnbt.CompoundTag;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.Material;
+ import org.bukkit.block.Block;
+@@ -75,7 +76,7 @@
+                               entity.setCanMobPickup(false);
+                               entity.setCanPlayerPickup(false);
+                               entity.setVelocity(player.getLocation().getDirection().multiply(1));
+-                              Schedulers.of(player).runLater(() -> {
++                              player.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                                  Location location = entity.getLocation();
+                                  AbstractLocation aLocation = BukkitAdapter.adapt(entity.getLocation());
+                                  MythicMobEggEvent event = Events.callAndReturn(new MythicMobEggEvent(player, mm, aLocation));
+@@ -84,7 +85,7 @@
+                                     mm.spawn(aLocation, 1.0);
+                                     MythicLogger.debug(MythicLogger.DebugLevel.INFO, "+ Mythic Mob {0} was spawned from an egg.", mm.getInternalName());
+                                  }
+-                              }, 25L);
++                              }, null, 25L);
+                            }
+ 
+                            if (itemStack.getAmount() > 1) {
+@@ -143,8 +144,13 @@
+                   e.setCancelled(true);
+                   Dispenser dispenser = (Dispenser)block.getState();
+                   Inventory dispenserInventory = dispenser.getInventory();
+-                  Schedulers.of(e.getBlock().getLocation())
+-                     .runLater(() -> dispenserInventory.removeItem(new ItemStack[]{ItemFactory.of(itemStack).amount(1).build()}), 1L);
++                  Bukkit.getRegionScheduler()
++                     .runDelayed(
++                        LoaderUtils.getPlugin(),
++                        e.getBlock().getLocation(),
++                        task -> dispenserInventory.removeItem(new ItemStack[]{ItemFactory.of(itemStack).amount(1).build()}),
++                        1L
++                     );
+                }
+             }
+          }

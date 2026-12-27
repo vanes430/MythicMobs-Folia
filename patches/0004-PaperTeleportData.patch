@@ -1,0 +1,26 @@
+Subject: PaperTeleportData
+
+---
+diff --git a/io/lumine/mythic/paper/PaperTeleportData.java b/io/lumine/mythic/paper/PaperTeleportData.java
+--- a/io/lumine/mythic/paper/PaperTeleportData.java
++++ b/io/lumine/mythic/paper/PaperTeleportData.java
+@@ -2,7 +2,6 @@
+ 
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.bukkit.adapters.BukkitTeleportData;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.papermc.paper.entity.TeleportFlag;
+ import io.papermc.paper.entity.TeleportFlag.EntityState;
+@@ -73,10 +72,8 @@
+ 
+    @Override
+    public void teleport(Entity entity, Location location) {
+-      if (ServerVersion.isFolia()) {
++      {
+          entity.teleportAsync(location, this.cause, this.flags);
+-      } else {
+-         entity.teleport(location, this.cause, this.flags);
+       }
+    }
+ }

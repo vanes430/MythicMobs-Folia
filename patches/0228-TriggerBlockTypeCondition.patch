@@ -1,0 +1,43 @@
+Subject: TriggerBlockTypeCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/TriggerBlockTypeCondition.java b/io/lumine/mythic/core/skills/conditions/all/TriggerBlockTypeCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/TriggerBlockTypeCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/TriggerBlockTypeCondition.java
+@@ -1,19 +1,19 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractBlockMatcher;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.conditions.ISkillMetaCondition;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import java.util.List;
+ import java.util.Optional;
++import java.util.concurrent.CompletableFuture;
+ import org.bukkit.Location;
+ import org.bukkit.block.Block;
+ 
+@@ -42,9 +42,10 @@
+          Block block = (Block)maybe.get();
+          Location bukkitLocation = block.getLocation();
+          AbstractLocation location = BukkitAdapter.adapt(bukkitLocation);
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitLocation)) {
+-            Boolean result = Schedulers.of(bukkitLocation).supply(() -> this.matcher.matches(location)).join();
+-            return result != null ? result : false;
++         if (!Bukkit.isOwnedByCurrentRegion(bukkitLocation)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), bukkitLocation, task -> future.complete(this.matcher.matches(location)));
++            return future.join();
+          } else {
+             return this.matcher.matches(location);
+          }

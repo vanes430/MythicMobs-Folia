@@ -1,0 +1,42 @@
+Subject: HasOffhandCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/HasOffhandCondition.java b/io/lumine/mythic/core/skills/conditions/all/HasOffhandCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/HasOffhandCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/HasOffhandCondition.java
+@@ -1,11 +1,10 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+@@ -13,6 +12,7 @@
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.inventory.EntityEquipment;
+ import org.bukkit.inventory.ItemStack;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Joshinn", name = "hasoffhand", aliases = "offhand", description = "Tests if the target entity has something in offhand.")
+ public class HasOffhandCondition extends SkillCondition implements IEntityCondition {
+@@ -23,9 +23,10 @@
+    @Override
+    public boolean check(AbstractEntity e) {
+       if (e.getBukkitEntity() instanceof LivingEntity living) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(living)) {
+-            Boolean result = Schedulers.of(living).supply(() -> this.hasOffhandItem(living)).join();
+-            return result != null ? result : false;
++         if (!Bukkit.isOwnedByCurrentRegion(living)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            living.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.hasOffhandItem(living)), null);
++            return future.join();
+          } else {
+             return this.hasOffhandItem(living);
+          }

@@ -1,0 +1,37 @@
+Subject: BukkitEntityLookup
+
+---
+diff --git a/io/lumine/mythic/bukkit/BukkitEntityLookup.java b/io/lumine/mythic/bukkit/BukkitEntityLookup.java
+--- a/io/lumine/mythic/bukkit/BukkitEntityLookup.java
++++ b/io/lumine/mythic/bukkit/BukkitEntityLookup.java
+@@ -1,10 +1,10 @@
+ package io.lumine.mythic.bukkit;
+ 
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.promise.Promise;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.lang.ref.WeakReference;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -24,14 +24,15 @@
+ public class BukkitEntityLookup implements Terminable {
+    private static final long TTL_MILLIS = 300000L;
+    private final ConcurrentMap<UUID, BukkitEntityLookup.CacheEntry> cache = new ConcurrentHashMap<>();
+-   private final Task cleanupTask = Schedulers.sync().runRepeating(this::purgeStaleEntries, 6000L, 6000L);
++   private final ScheduledTask cleanupTask = Bukkit.getGlobalRegionScheduler()
++      .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.purgeStaleEntries(), 6000L, 6000L);
+ 
+    public BukkitEntityLookup(JavaPlugin plugin) {
+    }
+ 
+    @Override
+    public void close() {
+-      this.cleanupTask.terminate();
++      this.cleanupTask.cancel();
+       this.cache.clear();
+    }
+ 

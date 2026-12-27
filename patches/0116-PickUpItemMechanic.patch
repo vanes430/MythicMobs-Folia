@@ -1,0 +1,32 @@
+Subject: PickUpItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/PickUpItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/PickUpItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/PickUpItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/PickUpItemMechanic.java
+@@ -7,7 +7,7 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.constants.ItemKeys;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -17,6 +17,7 @@
+ import java.io.File;
+ import java.util.HashMap;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.entity.Item;
+ import org.bukkit.entity.LivingEntity;
+@@ -65,7 +66,7 @@
+             Player player = (Player)var11.getBukkitEntity();
+             if (this.doFakeLooting) {
+                int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target.getLocation());
+-               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
+             }
+ 
+             HashMap<Integer, ItemStack> left = player.getInventory().addItem(new ItemStack[]{stack});

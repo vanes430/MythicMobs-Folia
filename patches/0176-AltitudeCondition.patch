@@ -1,0 +1,43 @@
+Subject: AltitudeCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/AltitudeCondition.java b/io/lumine/mythic/core/skills/conditions/all/AltitudeCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/AltitudeCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/AltitudeCondition.java
+@@ -1,12 +1,11 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedDouble;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+@@ -14,6 +13,7 @@
+ import org.bukkit.Location;
+ import org.bukkit.block.Block;
+ import org.bukkit.entity.Entity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "altitude", aliases = "heightfromsurface", description = "Tests how far above the ground the target entity is")
+ public class AltitudeCondition extends SkillCondition implements IEntityCondition {
+@@ -32,9 +32,10 @@
+    public boolean check(AbstractEntity target) {
+       Entity e = target.getBukkitEntity();
+       Location location = e.getLocation();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-         Boolean result = Schedulers.of(location).supply(() -> this.checkAltitude(location)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(location)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> future.complete(this.checkAltitude(location)));
++         return future.join();
+       } else {
+          return this.checkAltitude(location);
+       }

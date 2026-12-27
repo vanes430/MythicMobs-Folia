@@ -1,0 +1,26 @@
+Subject: ParticleBuilder
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/particles/ParticleBuilder.java b/io/lumine/mythic/bukkit/utils/particles/ParticleBuilder.java
+--- a/io/lumine/mythic/bukkit/utils/particles/ParticleBuilder.java
++++ b/io/lumine/mythic/bukkit/utils/particles/ParticleBuilder.java
+@@ -2,9 +2,9 @@
+ 
+ import com.google.common.collect.Lists;
+ import io.lumine.mythic.bukkit.utils.Players;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import java.awt.Color;
+ import java.util.Collection;
+ import org.bukkit.Bukkit;
+@@ -165,7 +165,7 @@
+ 
+    private void send(Location at, Collection<Player> to) {
+       if (Bukkit.getServer().isPrimaryThread()) {
+-         Schedulers.async().run(() -> this.sendPackets(at, to));
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> this.sendPackets(at, to));
+       } else {
+          this.sendPackets(at, to);
+       }

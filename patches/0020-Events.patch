@@ -1,0 +1,89 @@
+Subject: Events
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/Events.java b/io/lumine/mythic/bukkit/utils/Events.java
+--- a/io/lumine/mythic/bukkit/utils/Events.java
++++ b/io/lumine/mythic/bukkit/utils/Events.java
+@@ -3,7 +3,8 @@
+ import com.google.common.reflect.TypeToken;
+ import io.lumine.mythic.bukkit.utils.events.functional.merged.MergedSubscriptionBuilder;
+ import io.lumine.mythic.bukkit.utils.events.functional.single.SingleSubscriptionBuilder;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
++import java.util.concurrent.CompletableFuture;
+ import javax.annotation.Nonnull;
+ import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+@@ -50,24 +51,34 @@
+    }
+ 
+    public static void callAsync(@Nonnull Event event) {
+-      Schedulers.async().run(() -> call(event));
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> call(event));
+    }
+ 
+    public static void callSync(@Nonnull Event event) {
+-      Schedulers.sync().run(() -> call(event));
++      Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> call(event));
+    }
+ 
+    public static void callSync(@Nonnull Entity entity, @Nonnull Event event) {
+-      if (ServerVersion.isFolia()) {
+-         Schedulers.of(entity).run(() -> call(event));
+-      } else {
+-         callSync(event);
++      {
++         entity.getScheduler().run(LoaderUtils.getPlugin(), task -> call(event), null);
+       }
+    }
+ 
+    @Nonnull
+    public static <T extends Event> T callSyncAndJoin(@Nonnull Entity entity, @Nonnull T event) {
+-      return ServerVersion.isFolia() ? Schedulers.of(entity).supply(() -> callAndReturn(event)).join() : callSyncAndJoin(event);
++      if (Bukkit.isOwnedByCurrentRegion(entity)) {
++         return callAndReturn(event);
++      }
++
++      CompletableFuture<T> result = new CompletableFuture<>();
++      entity.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++         try {
++            result.complete(callAndReturn(event));
++         } catch (Throwable ex) {
++            result.completeExceptionally(ex);
++         }
++      }, () -> result.completeExceptionally(new IllegalStateException("Entity retired")));
++      return result.join();
+    }
+ 
+    @Nonnull
+@@ -78,12 +89,28 @@
+ 
+    @Nonnull
+    public static <T extends Event> T callAsyncAndJoin(@Nonnull T event) {
+-      return Schedulers.async().supply(() -> callAndReturn(event)).join();
++      CompletableFuture<T> result = new CompletableFuture<>();
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
++         try {
++            result.complete(callAndReturn(event));
++         } catch (Throwable ex) {
++            result.completeExceptionally(ex);
++         }
++      });
++      return result.join();
+    }
+ 
+    @Nonnull
+    public static <T extends Event> T callSyncAndJoin(@Nonnull T event) {
+-      return Schedulers.sync().supply(() -> callAndReturn(event)).join();
++      CompletableFuture<T> result = new CompletableFuture<>();
++      Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> {
++         try {
++            result.complete(callAndReturn(event));
++         } catch (Throwable ex) {
++            result.completeExceptionally(ex);
++         }
++      });
++      return result.join();
+    }
+ 
+    private Events() {

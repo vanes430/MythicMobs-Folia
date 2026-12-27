@@ -1,0 +1,49 @@
+Subject: MythicSpawner
+
+---
+diff --git a/io/lumine/mythic/core/spawning/spawners/MythicSpawner.java b/io/lumine/mythic/core/spawning/spawners/MythicSpawner.java
+--- a/io/lumine/mythic/core/spawning/spawners/MythicSpawner.java
++++ b/io/lumine/mythic/core/spawning/spawners/MythicSpawner.java
+@@ -12,7 +12,6 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitWorld;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.collections.WeightedCollection;
+ import io.lumine.mythic.bukkit.utils.collections.WeightedEntry;
+ import io.lumine.mythic.bukkit.utils.config.properties.Property;
+@@ -22,10 +21,9 @@
+ import io.lumine.mythic.bukkit.utils.config.properties.types.IntProp;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.StringListProp;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.StringProp;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.bukkit.utils.numbers.RandomInt;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.config.Scope;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+@@ -644,10 +642,10 @@
+    public void ActivateSpawner() {
+       MythicLogger.debug(MythicLogger.DebugLevel.EVENT, "Activating spawner {0}", this.getInternalName());
+       if (this.location != null && this.location.getWorld() != null) {
+-         if (ServerVersion.isFolia()) {
+-            Schedulers.runOnRegion(BukkitAdapter.adapt(this.location), this::activateSpawner0);
+-         } else {
++         if (Bukkit.isOwnedByCurrentRegion(BukkitAdapter.adapt(this.location))) {
+             this.activateSpawner0();
++         } else {
++            Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), BukkitAdapter.adapt(this.location), this::activateSpawner0);
+          }
+       } else {
+          MythicLogger.debug(MythicLogger.DebugLevel.EVENT, "Spawner world is unloaded.");
+@@ -792,7 +790,7 @@
+                   }
+ 
+                   AbstractLocation loc = new AbstractLocation(this.location.getWorld(), nx, ny, nz, (float)this.yaw, (float)this.pitch);
+-                  if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(BukkitAdapter.adapt(loc))) {
++                  if (Bukkit.isOwnedByCurrentRegion(BukkitAdapter.adapt(loc))) {
+                      for (int k = 0; k < this.mobHeight; k++) {
+                         AbstractLocation check = new AbstractLocation(this.location.getWorld(), nx, ny + k, nz, (float)this.yaw, (float)this.pitch);
+                         if (BukkitAdapter.adapt(check).getBlock().getType().isSolid()) {

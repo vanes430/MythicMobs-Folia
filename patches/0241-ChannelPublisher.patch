@@ -1,0 +1,58 @@
+Subject: ChannelPublisher
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/network/messaging/util/ChannelPublisher.java b/io/lumine/mythic/bukkit/utils/network/messaging/util/ChannelPublisher.java
+--- a/io/lumine/mythic/bukkit/utils/network/messaging/util/ChannelPublisher.java
++++ b/io/lumine/mythic/bukkit/utils/network/messaging/util/ChannelPublisher.java
+@@ -1,19 +1,21 @@
+ package io.lumine.mythic.bukkit.utils.network.messaging.util;
+ 
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.network.messaging.Channel;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.promise.ThreadContext;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.tasks.Ticks;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Objects;
+ import java.util.concurrent.TimeUnit;
+ import java.util.function.Supplier;
+ import javax.annotation.Nonnull;
++import org.bukkit.Bukkit;
+ 
+ public final class ChannelPublisher<T> implements Terminable {
+    private final Channel<T> channel;
+    private final Supplier<? extends T> supplier;
+-   private final Task task;
++   private final ScheduledTask task;
+ 
+    @Nonnull
+    public static <T> ChannelPublisher<T> create(
+@@ -34,7 +36,17 @@
+    private ChannelPublisher(Channel<T> channel, Supplier<? extends T> supplier, long duration, TimeUnit unit, ThreadContext threadContext) {
+       this.channel = channel;
+       this.supplier = supplier;
+-      this.task = Schedulers.builder().on(threadContext).afterAndEvery(duration, unit).run(this::submit);
++      if (threadContext == ThreadContext.ASYNC) {
++         long delayMillis = Math.max(1L, unit.toMillis(duration));
++         long intervalMillis = Math.max(1L, unit.toMillis(duration));
++         this.task = Bukkit.getAsyncScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.submit(), delayMillis, intervalMillis, TimeUnit.MILLISECONDS);
++      } else {
++         long delayTicks = Ticks.from(duration, unit);
++         long intervalTicks = Math.max(1L, Ticks.from(duration, unit));
++         this.task = Bukkit.getGlobalRegionScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.submit(), Math.max(1L, delayTicks), intervalTicks);
++      }
+    }
+ 
+    public Channel<T> getChannel() {
+@@ -47,6 +59,6 @@
+ 
+    @Override
+    public void close() {
+-      this.task.close();
++      this.task.cancel();
+    }
+ }

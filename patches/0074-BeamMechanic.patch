@@ -1,0 +1,47 @@
+Subject: BeamMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/BeamMechanic.java b/io/lumine/mythic/core/skills/mechanics/BeamMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/BeamMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/BeamMechanic.java
+@@ -13,9 +13,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableConsumer;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+@@ -25,7 +24,9 @@
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.entity.BlockDisplay;
+ import org.bukkit.entity.Display;
+@@ -104,7 +105,7 @@
+ 
+    public class BeamTracker implements IParentSkill, Runnable, Terminable, TerminableConsumer {
+       private final TerminableRegistry terminables = TerminableRegistry.create();
+-      private Task task;
++      private ScheduledTask task;
+       private final SkillMetadata data;
+       private final AbstractLocation startLocation;
+       private final AbstractLocation endLocation;
+@@ -132,8 +133,8 @@
+       }
+ 
+       private void start() {
+-         this.task = Schedulers.of(BukkitAdapter.adapt(this.startLocation)).runRepeating(this, 0L, this.tickInterval);
+-         this.task.bindWith(this);
++         this.task = Bukkit.getRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), BukkitAdapter.adapt(this.startLocation), task -> this.run(), Math.max(1L, 0L), this.tickInterval);
++         this.bind(() -> this.task.cancel());
+       }
+ 
+       private Display createBeamDisplay() {

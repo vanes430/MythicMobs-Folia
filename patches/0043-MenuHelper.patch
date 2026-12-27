@@ -1,0 +1,50 @@
+Subject: MenuHelper
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java
+--- a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java
++++ b/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java
+@@ -2,7 +2,6 @@
+ 
+ import com.google.common.collect.Maps;
+ import com.google.common.collect.Sets;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+@@ -128,7 +127,7 @@
+ 
+    private MenuHelper() {
+       Bukkit.getPluginManager().registerEvents(this, LoaderUtils.getPlugin());
+-      Schedulers.sync().runRepeating(task -> this.updateMenus(), 1L, 1L);
++      Bukkit.getGlobalRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.updateMenus(), 1L, 1L);
+    }
+ 
+    @EventHandler
+@@ -136,7 +135,7 @@
+       if (this.openMenus.containsKey(event.getPlayer().getUniqueId())) {
+          MenuHelper.OpenMenu menu = this.openMenus.get(event.getPlayer().getUniqueId());
+          menu.getMenu().getOpenFunc().accept(menu, event);
+-         Schedulers.sync().runLater(() -> {
++         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+             if (this.openMenus.containsKey(event.getPlayer().getUniqueId())) {
+                this.updateMenu(event.getPlayer().getUniqueId(), this.openMenus.get(event.getPlayer().getUniqueId()), true);
+             }
+@@ -207,7 +206,7 @@
+       try {
+          player = Bukkit.getPlayer(uuid);
+          if (player == null) {
+-            Schedulers.sync().runLater(() -> this.openMenus.remove(uuid), 1L);
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.openMenus.remove(uuid), 1L);
+             return;
+          }
+ 
+@@ -217,7 +216,7 @@
+          player = Bukkit.getPlayer(uuid);
+          if (player == null) {
+             player.closeInventory();
+-            Schedulers.sync().runLater(() -> this.openMenus.remove(uuid), 1L);
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.openMenus.remove(uuid), 1L);
+          }
+ 
+          return;

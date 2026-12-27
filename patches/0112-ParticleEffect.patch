@@ -1,0 +1,32 @@
+Subject: ParticleEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ParticleEffect.java b/io/lumine/mythic/core/skills/mechanics/ParticleEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/ParticleEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/ParticleEffect.java
+@@ -18,7 +18,7 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitEntityType;
+ import io.lumine.mythic.bukkit.adapters.BukkitParticle;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.serialize.Chroma;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -32,6 +32,7 @@
+ import java.io.File;
+ import java.util.Collection;
+ import java.util.function.Function;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(
+    author = "Ashijin",
+@@ -219,7 +220,7 @@
+             Math.random() * this.vSpread.get(data) * 2.0 - this.vSpread.get(data),
+             Math.random() * this.zSpread.get(data) * 2.0 - this.zSpread.get(data)
+          );
+-         Schedulers.sync().run(() -> MythicBukkit.inst().getMobManager().spawnMob(this.strMob, ln));
++         Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> MythicBukkit.inst().getMobManager().spawnMob(this.strMob, ln));
+       }
+    }
+ 

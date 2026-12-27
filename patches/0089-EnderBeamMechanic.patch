@@ -1,0 +1,61 @@
+Subject: EnderBeamMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/EnderBeamMechanic.java b/io/lumine/mythic/core/skills/mechanics/EnderBeamMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/EnderBeamMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/EnderBeamMechanic.java
+@@ -12,14 +12,13 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.api.volatilecode.VolatileEntityType;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import org.bukkit.Location;
+ import org.bukkit.entity.EnderCrystal;
+@@ -60,7 +59,7 @@
+       private int interval = 1;
+       private int duration;
+       private int iteration;
+-      private Task taskId;
++      private ScheduledTask taskId;
+ 
+       public Animator(Entity source, Location location, int duration) {
+          this.entitySource = source;
+@@ -94,14 +93,14 @@
+          this.crystal.setInvulnerable(true);
+          this.duration = duration;
+          this.iteration = 0;
+-         this.taskId = Schedulers.of(this.crystal).runRepeating(this, 0L, this.interval);
++         this.taskId = this.crystal.getScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.run(), null, Math.max(1L, 0L), this.interval);
+       }
+ 
+       @Override
+       public void run() {
+          if (this.iteration > this.duration) {
+             this.crystal.remove();
+-            this.taskId.terminate();
++            this.taskId.cancel();
+          } else {
+             Location source;
+             if (this.locationSource != null) {
+@@ -119,10 +118,8 @@
+             }
+ 
+             try {
+-               if (ServerVersion.isFolia()) {
++               {
+                   this.crystal.teleportAsync(source);
+-               } else {
+-                  this.crystal.teleport(source);
+                }
+ 
+                this.crystal.setBeamTarget(target);

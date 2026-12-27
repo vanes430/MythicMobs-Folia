@@ -1,0 +1,52 @@
+Subject: SetTextOpacityMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetTextOpacityMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetTextOpacityMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetTextOpacityMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetTextOpacityMechanic.java
+@@ -7,8 +7,7 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderContext;
+@@ -17,6 +16,7 @@
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.TextDisplay;
+ 
+ @MythicMechanic(name = "setTextOpacity", aliases = "textOpacity", description = "Fades the text opacity of a Text Display entity or TEXT bullet")
+@@ -70,11 +70,11 @@
+          if (step.delayTicks() == 0) {
+             applyStep(display, step);
+          } else {
+-            Schedulers.of(display).runLater(() -> {
++            display.getScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
+                if (display.isValid() && (display.getTextOpacity() & 255) == step.expectedOpacity()) {
+                   applyStep(display, step);
+                }
+-            }, step.delayTicks());
++            }, null, Math.max(1L, step.delayTicks()));
+          }
+       }
+    }
+@@ -86,10 +86,10 @@
+    }
+ 
+    private static void onDisplayThread(TextDisplay display, Runnable task) {
+-      if (ServerVersion.isFolia()) {
+-         Schedulers.runOnRegion(display, task);
++      if (Bukkit.isOwnedByCurrentRegion(display)) {
++         task.run();
+       } else {
+-         Schedulers.ensureSync(task);
++         display.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> task.run(), null);
+       }
+    }
+ }

@@ -1,0 +1,674 @@
+Subject: MobType
+
+---
+diff --git a/io/lumine/mythic/core/mobs/MobType.java b/io/lumine/mythic/core/mobs/MobType.java
+--- a/io/lumine/mythic/core/mobs/MobType.java
++++ b/io/lumine/mythic/core/mobs/MobType.java
+@@ -35,9 +35,7 @@
+ import io.lumine.mythic.bukkit.events.MythicMobPreSpawnEvent;
+ import io.lumine.mythic.bukkit.events.MythicMobSpawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.LineConfig;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
+ import io.lumine.mythic.bukkit.utils.menu.Icon;
+ import io.lumine.mythic.bukkit.utils.menu.IconBuilder;
+@@ -45,6 +43,7 @@
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.bukkit.utils.numbers.RandomInt;
+ import io.lumine.mythic.bukkit.utils.pdc.DataType;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -94,7 +93,6 @@
+ import java.util.function.Consumer;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+-import lombok.Generated;
+ import net.kyori.adventure.text.Component;
+ import net.objecthunter.exp4j.Expression;
+ import org.bukkit.Bukkit;
+@@ -307,7 +305,7 @@
+          }
+ 
+          if (mc.isSet("Model")) {
+-            Schedulers.sync().runLater(() -> {
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                if (mc.isSet("Model.Type")) {
+                   String modelType = mc.getString("Model.Type").toUpperCase();
+                   if (!modelType.startsWith("MPE") && !modelType.equalsIgnoreCase("MINIATUREPE")) {
+@@ -966,10 +964,10 @@
+       Set<UUID> executionAudience,
+       SkillCaster parent
+    ) {
+-      if (ServerVersion.isFolia()) {
++      {
+          Location regionLoc = BukkitAdapter.adapt(location);
+-         if (!FoliaHelper.isOwnedByCurrentRegion(regionLoc)) {
+-            Schedulers.of(regionLoc).run(() -> this.spawn0(location, level, reason, prespawnFunc, spawner, executionAudience, parent));
++         if (!Bukkit.isOwnedByCurrentRegion(regionLoc)) {
++            Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), regionLoc, task -> this.spawn0(location, level, reason, prespawnFunc, spawner, executionAudience, parent));
+             return null;
+          }
+       }
+@@ -1018,7 +1016,7 @@
+                entity.getPersistentDataContainer().set(MobKeys.LEVEL, PersistentDataType.DOUBLE, spawnLevel);
+                spawningId[0] = entity.getUniqueId();
+                this.getManager().markSpawning(spawningId[0]);
+-               if (this.applyInvisibility && !ServerVersion.isFolia()) {
++               if (this.applyInvisibility && false) {
+                   if (entity instanceof LivingEntity livingEntity) {
+                      livingEntity.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 0, false, false, false));
+                   }
+@@ -1026,7 +1024,7 @@
+                   entity.setInvisible(true);
+                }
+ 
+-               if (ServerVersion.isAfterOrEq(MinecraftVersions.v1_20) && !ServerVersion.isFolia()) {
++               if (ServerVersion.isAfterOrEq(MinecraftVersions.v1_20) && false) {
+                   entity.setVisibleByDefault(this.hasExecutionAudienceRestriction(executionAudience) ? false : this.visibleByDefault);
+                }
+ 
+@@ -1050,18 +1048,16 @@
+             return null;
+          }
+ 
+-         if (ServerVersion.isFolia()) {
+-            Schedulers.of(e).run(() -> {
+-               if (this.applyInvisibility && e instanceof LivingEntity livingEntity) {
+-                  livingEntity.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 0, false, false, false));
+-                  e.setInvisible(true);
+-               }
++         e.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            if (this.applyInvisibility && e instanceof LivingEntity livingEntity) {
++               livingEntity.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 0, false, false, false));
++               e.setInvisible(true);
++            }
+ 
+-               if (ServerVersion.isAfterOrEq(MinecraftVersions.v1_20)) {
+-                  e.setVisibleByDefault(this.hasExecutionAudienceRestriction(executionAudience) ? false : this.visibleByDefault);
+-               }
+-            });
+-         }
++            if (ServerVersion.isAfterOrEq(MinecraftVersions.v1_20)) {
++               e.setVisibleByDefault(this.hasExecutionAudienceRestriction(executionAudience) ? false : this.visibleByDefault);
++            }
++         }, null);
+ 
+          ActiveMob am = new ActiveMob(BukkitAdapter.adapt(e), this, spawnLevel);
+          if (spawner != null) {
+@@ -1193,18 +1189,18 @@
+                }
+             }
+          };
+-         if (ServerVersion.isFolia() ? !FoliaHelper.isOwnedByCurrentRegion(bukkitEntity) : !Bukkit.isPrimaryThread()) {
+-            Schedulers.of(bukkitEntity).run(equipPass);
++         if (!Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++            bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> equipPass.run(), null);
+          } else {
+             equipPass.run();
+          }
+ 
+          if (this.useCustomNameplate) {
+-            Schedulers.of(bukkitEntity).runLater(() -> {
++            bukkitEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                if (amm.getEntity() != null) {
+                   amm.setShowCustomNameplate(true);
+                }
+-            }, 5L);
++            }, null, 5L);
+          }
+ 
+          if (this.getDisplayName() != null) {
+@@ -1306,7 +1302,7 @@
+       }
+ 
+       if (this.disguise != null && CompatibilityManager.LibsDisguises != null) {
+-         Schedulers.of(e).run(() -> CompatibilityManager.LibsDisguises.setDisguise(am, this.disguise.get(am)));
++         e.getScheduler().run(LoaderUtils.getPlugin(), task -> CompatibilityManager.LibsDisguises.setDisguise(am, this.disguise.get(am)), null);
+       }
+ 
+       return am;
+@@ -1399,7 +1395,7 @@
+                }
+             }
+ 
+-            Schedulers.async().run(() -> {
++            Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+                for (SkillMechanic msx : mechanicsForCause) {
+                   MythicLogger.debug(MythicLogger.DebugLevel.SKILL, "+ Evaluating SkillMechanic {0}", msx.getConfigLine());
+                   if (msx.getRunAsync() && msx.isUsableFromCaster(data)) {
+@@ -1555,11 +1551,7 @@
+                            am.setExecutionAudience(updated);
+                            entity.getDataContainer().set(MobKeys.EXECUTION_AUDIENCE, DataType.UUID_ARRAY, updated.toArray(new UUID[0]));
+                         };
+-                        if (ServerVersion.isFolia()) {
+-                           Schedulers.of(BukkitAdapter.adapt(entity)).run(apply);
+-                        } else {
+-                           apply.run();
+-                        }
++                        BukkitAdapter.adapt(entity).getScheduler().run(LoaderUtils.getPlugin(), task -> apply.run(), null);
+                      }
+                   }
+                }
+@@ -2201,518 +2193,429 @@
+       }
+    }
+ 
+-   @Generated
+    public MythicBukkit getPlugin() {
+       return this.plugin;
+    }
+ 
+-   @Generated
+    public MobExecutor getManager() {
+       return this.manager;
+    }
+ 
+-   @Generated
+    @Override
+    public Pack getPack() {
+       return this.pack;
+    }
+ 
+-   @Generated
+    @Override
+    public File getFile() {
+       return this.file;
+    }
+ 
+-   @Generated
+    @Override
+    public MythicConfig getConfig() {
+       return this.config;
+    }
+ 
+-   @Generated
+    @Override
+    public String getInternalName() {
+       return this.internalName;
+    }
+ 
+-   @Generated
+    public ItemStack getCachedMenuItem() {
+       return this.cachedMenuItem;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean isHidden() {
+       return this.isHidden;
+    }
+ 
+-   @Generated
+    @Override
+    public MythicEntityType getEntityType() {
+       return this.entityType;
+    }
+ 
+-   @Generated
+    public BukkitEntityType getEntityBaseSpawner() {
+       return this.entityBaseSpawner;
+    }
+ 
+-   @Generated
+    @Override
+    public PlaceholderString getDisplayName() {
+       return this.displayName;
+    }
+ 
+-   @Generated
+    @Override
+    public void setDisplayName(PlaceholderString displayName) {
+       this.displayName = displayName;
+    }
+ 
+-   @Generated
+    @Override
+    public String getFaction() {
+       return this.faction;
+    }
+ 
+-   @Generated
+    @Override
+    public void setFaction(String faction) {
+       this.faction = faction;
+    }
+ 
+-   @Generated
+    @Override
+    public PlaceholderString getEggDisplay() {
+       return this.eggDisplay;
+    }
+ 
+-   @Generated
+    public PlaceholderString getEggModel() {
+       return this.eggModel;
+    }
+ 
+-   @Generated
+    public PlaceholderString getEggMobName() {
+       return this.eggMobName;
+    }
+ 
+-   @Generated
+    public List<PlaceholderString> getEggLore() {
+       return this.eggLore;
+    }
+ 
+-   @Generated
+    public TotemConfig getTotemConfig() {
+       return this.totemConfig;
+    }
+ 
+-   @Generated
+    @Override
+    public MobModel getModel() {
+       return this.model;
+    }
+ 
+-   @Generated
+    @Override
+    public DropTable getDropTable() {
+       return this.dropTable;
+    }
+ 
+-   @Generated
+    @Override
+    public DropTable getEquipmentTable() {
+       return this.equipmentTable;
+    }
+ 
+-   @Generated
+    public double getOptionReviveHealth() {
+       return this.optionReviveHealth;
+    }
+ 
+-   @Generated
+    public void setOptionReviveHealth(double optionReviveHealth) {
+       this.optionReviveHealth = optionReviveHealth;
+    }
+ 
+-   @Generated
+    public boolean isOptionAsyncPathfinding() {
+       return this.optionAsyncPathfinding;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getOptionLockPitch() {
+       return this.optionLockPitch;
+    }
+ 
+-   @Generated
+    @Override
+    public Map<StatType, PlaceholderDouble> getStats() {
+       return this.stats;
+    }
+ 
+-   @Generated
+    public Map<StatType, Double> getStatLevelModifiers() {
+       return this.statLevelModifiers;
+    }
+ 
+-   @Generated
+    @Override
+    public RandomInt getDefaultLevel() {
+       return this.defaultLevel;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean isLevelConfigured() {
+       return this.levelConfigured;
+    }
+ 
+-   @Generated
+    @Override
+    public VariableRegistry getDefaultVariables() {
+       return this.defaultVariables;
+    }
+ 
+-   @Generated
+    public VariableRegistry getDefaultSkillVariables() {
+       return this.defaultSkillVariables;
+    }
+ 
+-   @Generated
+    @Override
+    public Map<String, Double> getDamageModifiers() {
+       return this.damageModifiers;
+    }
+ 
+-   @Generated
+    @Override
+    public Map<String, Double> getEntityDamageModifiers() {
+       return this.entityDamageModifiers;
+    }
+ 
+-   @Generated
+    @Override
+    public String getAiNavigator() {
+       return this.aiNavigator;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean isUsingTimers() {
+       return this.usingTimers;
+    }
+ 
+-   @Generated
+    public SkillAudience getExecutionAudience() {
+       return this.executionAudience;
+    }
+ 
+-   @Generated
+    public boolean isExecutionAudienceIsEmpty() {
+       return this.executionAudienceIsEmpty;
+    }
+ 
+-   @Generated
+    @Override
+    public int getNoDamageTicks() {
+       return this.noDamageTicks;
+    }
+ 
+-   @Generated
+    @Override
+    public int getMaxAttackRange() {
+       return this.maxAttackRange;
+    }
+ 
+-   @Generated
+    @Override
+    public int getMaxAttackableRange() {
+       return this.maxAttackableRange;
+    }
+ 
+-   @Generated
+    @Override
+    public int getMaxThreatDistance() {
+       return this.maxThreatDistance;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean isUseCustomNameplate() {
+       return this.useCustomNameplate;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getRepeatAllSkills() {
+       return this.repeatAllSkills;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventVanillaDamage() {
+       return this.preventVanillaDamage;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventOtherDrops() {
+       return this.preventOtherDrops;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventRandomEquipment() {
+       return this.preventRandomEquipment;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventLeashing() {
+       return this.preventLeashing;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventKnockback() {
+       return this.preventKnockback;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventRename() {
+       return this.preventRename;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventEndermanTeleport() {
+       return this.preventEndermanTeleport;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventItemPickup() {
+       return this.preventItemPickup;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventSilverfishInfection() {
+       return this.preventSilverfishInfection;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventSunburn() {
+       return this.preventSunburn;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventExploding() {
+       return this.preventExploding;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventMobKillDrops() {
+       return this.preventMobKillDrops;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventTransformation() {
+       return this.preventTransformation;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPreventMounts() {
+       return this.preventMounts;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getPassthroughDamage() {
+       return this.passthroughDamage;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getApplyInvisibility() {
+       return this.applyInvisibility;
+    }
+ 
+-   @Generated
+    public Boolean getVisibleByDefault() {
+       return this.visibleByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDigOutOfGround() {
+       return this.digOutOfGround;
+    }
+ 
+-   @Generated
+    public Boolean getRandomizeProperties() {
+       return this.randomizeProperties;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getUsesHealthBar() {
+       return this.usesHealthBar;
+    }
+ 
+-   @Generated
+    @Override
+    public float getSpeechBubbleOffset() {
+       return this.speechBubbleOffset;
+    }
+ 
+-   @Generated
+    @Override
+    public double getSpawnVelocityXMax() {
+       return this.spawnVelocityXMax;
+    }
+ 
+-   @Generated
+    @Override
+    public double getSpawnVelocityYMax() {
+       return this.spawnVelocityYMax;
+    }
+ 
+-   @Generated
+    @Override
+    public double getSpawnVelocityZMax() {
+       return this.spawnVelocityZMax;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getSpawnVelocityXRange() {
+       return this.spawnVelocityXRange;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getSpawnVelocityYRange() {
+       return this.spawnVelocityYRange;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getSpawnVelocityZRange() {
+       return this.spawnVelocityZRange;
+    }
+ 
+-   @Generated
+    @Override
+    public PlaceholderString getDisguise() {
+       return this.disguise;
+    }
+ 
+-   @Generated
+    @Override
+    public DropMethod getDropMethod() {
+       return this.dropMethod;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean isDropsPerPlayer() {
+       return this.dropsPerPlayer;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsDoLootsplosion() {
+       return this.dropsDoLootsplosion;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsAreClientsideByDefault() {
+       return this.dropsAreClientsideByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsShowNameByDefault() {
+       return this.dropsShowNameByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsGlowByDefault() {
+       return this.dropsGlowByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsHaveBeamByDefault() {
+       return this.dropsHaveBeamByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDropsHaveVFXByDefault() {
+       return this.dropsHaveVFXByDefault;
+    }
+ 
+-   @Generated
+    @Override
+    public Material getDropsItemVFXMaterial() {
+       return this.dropsItemVFXMaterial;
+    }
+ 
+-   @Generated
+    @Override
+    public int getDropsItemVFXModel() {
+       return this.dropsItemVFXModel;
+    }
+ 
+-   @Generated
+    @Override
+    public double getDropsPerPlayerRequiredDamagePercent() {
+       return this.dropsPerPlayerRequiredDamagePercent;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getDamageLeaderboard() {
+       return this.damageLeaderboard;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getShowChatLeaderboardOnDeath() {
+       return this.showChatLeaderboardOnDeath;
+    }
+ 
+-   @Generated
+    @Override
+    public Boolean getShowHologramLeaderboardOnDeath() {
+       return this.showHologramLeaderboardOnDeath;
+    }
+ 
+-   @Generated
+    @Override
+    public Integer getHologramLeaderboardTimeout() {
+       return this.hologramLeaderboardTimeout;
+    }
+ 
+-   @Generated
+    @Override
+    public List<String> getFancyDropHologramMessage() {
+       return this.fancyDropHologramMessage;
+    }
+ 
+-   @Generated
+    @Override
+    public List<String> getFancyDropChatMessage() {
+       return this.fancyDropChatMessage;

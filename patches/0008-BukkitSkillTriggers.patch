@@ -1,0 +1,108 @@
+Subject: BukkitSkillTriggers
+
+---
+diff --git a/io/lumine/mythic/bukkit/adapters/BukkitSkillTriggers.java b/io/lumine/mythic/bukkit/adapters/BukkitSkillTriggers.java
+--- a/io/lumine/mythic/bukkit/adapters/BukkitSkillTriggers.java
++++ b/io/lumine/mythic/bukkit/adapters/BukkitSkillTriggers.java
+@@ -25,8 +25,7 @@
+ import io.lumine.mythic.bukkit.listeners.triggers.HealTriggerListener;
+ import io.lumine.mythic.bukkit.listeners.triggers.PlayerInputTriggerListener;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.PluginModule;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+@@ -170,7 +169,7 @@
+    public void onTotemPopTrigger(EntityResurrectEvent event) {
+       if (!event.isCancelled()) {
+          if (event.getEntity() instanceof LivingEntity living) {
+-            if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(living)) {
++            if (Bukkit.isOwnedByCurrentRegion(living)) {
+                AbstractEntity triggerEntity = BukkitAdapter.adapt(living);
+                SkillCaster caster = this.getPlugin().getSkillManager().getCaster(triggerEntity);
+                if (caster != null) {
+@@ -191,7 +190,7 @@
+ 
+    void onEffectTrigger(EntityPotionEffectEvent event) {
+       if (event.getEntity() instanceof LivingEntity living) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(living)) {
++         if (Bukkit.isOwnedByCurrentRegion(living)) {
+             AbstractEntity triggerEntity = BukkitAdapter.adapt(living);
+             SkillCaster caster = this.getPlugin().getSkillManager().getCaster(triggerEntity);
+             if (caster != null) {
+@@ -226,7 +225,7 @@
+       if (action == Action.ADDED || action == Action.CHANGED) {
+          if (event.getNewEffect() != null) {
+             if (event.getEntity() instanceof LivingEntity living) {
+-               if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(living)) {
++               if (Bukkit.isOwnedByCurrentRegion(living)) {
+                   AbstractEntity triggerEntity = BukkitAdapter.adapt(living);
+                   SkillCaster caster = this.getPlugin().getSkillManager().getCaster(triggerEntity);
+                   if (caster != null) {
+@@ -244,7 +243,7 @@
+       if (action == Action.REMOVED || action == Action.CLEARED || action == Action.CHANGED) {
+          if (event.getOldEffect() != null) {
+             if (event.getEntity() instanceof LivingEntity living) {
+-               if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(living)) {
++               if (Bukkit.isOwnedByCurrentRegion(living)) {
+                   AbstractEntity triggerEntity = BukkitAdapter.adapt(living);
+                   SkillCaster caster = this.getPlugin().getSkillManager().getCaster(triggerEntity);
+                   if (caster != null) {
+@@ -306,7 +305,7 @@
+    private void subscribeLegacyMount(String className, SkillTrigger trigger, String vehicleGetter) {
+       Class<EntityEvent> eventClass;
+       try {
+-         eventClass = Class.forName(className).asSubclass(EntityEvent.class);
++         eventClass = (Class<EntityEvent>)Class.forName(className).asSubclass(EntityEvent.class);
+       } catch (ClassNotFoundException e) {
+          return;
+       }
+@@ -506,7 +505,7 @@
+                   e.setCancelled(true);
+                   UUID playerId = player.getUniqueId();
+                   this.pendingInteractCancels.add(playerId);
+-                  Schedulers.sync().runLater(() -> this.pendingInteractCancels.remove(playerId), 2L);
++                  Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.pendingInteractCancels.remove(playerId), 2L);
+                   if (e.getRightClicked().getType().equals(EntityType.VILLAGER)) {
+                      Villager v = (Villager)e.getRightClicked();
+                      if (player.getOpenInventory().getTopInventory().equals(v.getInventory())) {
+@@ -554,10 +553,10 @@
+          if (ts.getCancelled()) {
+             event.setCancelled(true);
+          } else {
+-            Schedulers.of(entity).runLater(() -> {
++            entity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                am.getType().applyMobOptions(am, am.getLevel());
+                am.getType().applyMobVolatileOptions(am);
+-            }, 5L);
++            }, null, 5L);
+          }
+       }
+    }
+@@ -683,11 +682,20 @@
+                }
+             }
+ 
+-            this.getPlugin().getMobManager().getActiveMobsInCombat().forEach(mob -> Schedulers.runOnRegion(mob.getEntity().getBukkitEntity(), () -> {
+-               if (mob.getEntity().isValid() && mob.getType().usesThreatTable()) {
+-                  mob.getThreatTable().observeDeath(killedEntity);
++            this.getPlugin().getMobManager().getActiveMobsInCombat().forEach(mob -> {
++               Entity bukkitMob = mob.getEntity().getBukkitEntity();
++               if (Bukkit.isOwnedByCurrentRegion(bukkitMob)) {
++                  if (mob.getEntity().isValid() && mob.getType().usesThreatTable()) {
++                     mob.getThreatTable().observeDeath(killedEntity);
++                  }
++               } else {
++                  bukkitMob.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++                     if (mob.getEntity().isValid() && mob.getType().usesThreatTable()) {
++                        mob.getThreatTable().observeDeath(killedEntity);
++                     }
++                  }, null);
+                }
+-            }));
++            });
+          }
+       }
+    }

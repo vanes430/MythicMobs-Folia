@@ -1,0 +1,328 @@
+Subject: ActiveMob
+
+---
+diff --git a/io/lumine/mythic/core/mobs/ActiveMob.java b/io/lumine/mythic/core/mobs/ActiveMob.java
+--- a/io/lumine/mythic/core/mobs/ActiveMob.java
++++ b/io/lumine/mythic/core/mobs/ActiveMob.java
+@@ -19,10 +19,8 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.entities.BukkitWolf;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.pdc.DataType;
+-import io.lumine.mythic.bukkit.utils.promise.PromiseRetiredException;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.serialize.Optl;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -64,7 +62,6 @@
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.stream.Collectors;
+-import lombok.Generated;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.attribute.Attribute;
+@@ -172,7 +169,7 @@
+          }
+       }
+ 
+-      Schedulers.of(BukkitAdapter.adapt(entity)).runLater(() -> this.setupNew(), 5L);
++      BukkitAdapter.adapt(entity).getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.setupNew(), null, 5L);
+       PersistentDataContainer data = entity.getDataContainer();
+       data.set(MobKeys.SPAWN_TIME, PersistentDataType.STRING, String.valueOf(this.spawnTime));
+       data.set(MobKeys.SPAWN_LOCATION, PersistentDataType.STRING, entity.getLocation().serializeShortForm());
+@@ -222,7 +219,8 @@
+       }
+ 
+       if (data.has(MobKeys.STATS, MobKeys.STAT_FIELD_TYPE)) {
+-         for (Entry<String, Double> entry : ((HashMap)data.get(MobKeys.STATS, MobKeys.STAT_FIELD_TYPE)).entrySet()) {
++         HashMap<String, Double> statMap = (HashMap<String, Double>)data.get(MobKeys.STATS, MobKeys.STAT_FIELD_TYPE);
++         for (Entry<String, Double> entry : statMap.entrySet()) {
+             String stat = entry.getKey();
+             Double value = entry.getValue();
+             StatType statType = getPlugin().getStatManager().getStatOrRegisterStatic(stat);
+@@ -319,12 +317,12 @@
+ 
+    public boolean loadSaved() {
+       this.lastSeen = System.currentTimeMillis();
+-      if (ServerVersion.isFolia() ? !FoliaHelper.isOwnedByCurrentRegion(BukkitAdapter.adapt(this.entity)) : !Bukkit.isPrimaryThread()) {
+-         Schedulers.of(BukkitAdapter.adapt(this.entity)).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(BukkitAdapter.adapt(this.entity))) {
++         BukkitAdapter.adapt(this.entity).getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             this.getType().applyMobOptions(this, this.level);
+             this.getType().applyMobVolatileOptions(this);
+             this.initLoadedModules();
+-         });
++         }, null);
+       } else {
+          this.getType().applyMobOptions(this, this.level);
+          this.getType().applyMobVolatileOptions(this);
+@@ -395,7 +393,7 @@
+    public AbstractEntity getEntity() {
+       if (this.entity == null) {
+          if (!Bukkit.isPrimaryThread()) {
+-            Schedulers.sync().run(() -> {
++            Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> {
+                this.entity = getPlugin().getBootstrap().getEntity(this.uuid);
+                if (this.entity == null) {
+                   this.unregister(true);
+@@ -530,10 +528,15 @@
+    }
+ 
+    private void saveChildren() {
+-      Schedulers.runOnRegion(this.entity.getBukkitEntity(), () -> {
++      Runnable saveTask = () -> {
+          UUID[] children = this.persistentChildren.toArray(new UUID[0]);
+          this.entity.getDataContainer().set(MobKeys.CHILDREN, DataType.UUID_ARRAY, children);
+-      });
++      };
++      if (Bukkit.isOwnedByCurrentRegion(this.entity.getBukkitEntity())) {
++         saveTask.run();
++      } else {
++         this.entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> saveTask.run(), null);
++      }
+    }
+ 
+    @Override
+@@ -698,7 +701,7 @@
+ 
+    public void checkEquipment() {
+       if (this.entity.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entity.getBukkitEntity())) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entity.getBukkitEntity())) {
+             LivingEntity livingEntity = (LivingEntity)this.entity.getBukkitEntity();
+             EntityEquipment ee = livingEntity.getEquipment();
+             if (ee != null) {
+@@ -841,7 +844,7 @@
+          } catch (IllegalPluginAccessException var2) {
+          }
+ 
+-         Schedulers.of(BukkitAdapter.adapt(this.entity)).run(() -> getPlugin().getBootstrap().handleMobDespawnEvent(this));
++         BukkitAdapter.adapt(this.entity).getScheduler().run(LoaderUtils.getPlugin(), task -> getPlugin().getBootstrap().handleMobDespawnEvent(this), null);
+          if (this.getSpawner() != null) {
+             this.getSpawner().markMobDespawned(this);
+          }
+@@ -939,13 +942,14 @@
+       if (sync) {
+          getPlugin().getMobManager().unregisterActiveMob(this);
+       } else {
+-         Schedulers.of(BukkitAdapter.adapt(this.entity)).runLater(() -> getPlugin().getMobManager().unregisterActiveMob(this), 5L).exceptionallyAsync(t -> {
+-            if (t instanceof PromiseRetiredException) {
+-               getPlugin().getMobManager().unregisterActiveMob(this);
+-            }
+-
+-            return null;
+-         });
++         BukkitAdapter.adapt(this.entity)
++            .getScheduler()
++            .runDelayed(
++               LoaderUtils.getPlugin(),
++               task -> getPlugin().getMobManager().unregisterActiveMob(this),
++               () -> getPlugin().getMobManager().unregisterActiveMob(this),
++               5L
++            );
+       }
+    }
+ 
+@@ -1001,11 +1005,16 @@
+       }
+ 
+       data.setPower(this.getPower());
+-      Schedulers.runOnRegion(this.entity.getBukkitEntity(), () -> {
++      Runnable signalTask = () -> {
+          this.lastSignal = signal;
+          this.entity.getDataContainer().set(MobKeys.LAST_SIGNAL, PersistentDataType.STRING, signal);
+          this.getType().executeSignalSkill(signal, data);
+-      });
++      };
++      if (Bukkit.isOwnedByCurrentRegion(this.entity.getBukkitEntity())) {
++         signalTask.run();
++      } else {
++         this.entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> signalTask.run(), null);
++      }
+    }
+ 
+    public void signalDamaged() {
+@@ -1173,172 +1182,139 @@
+       return this.getUniqueId().toString().hashCode();
+    }
+ 
+-   @Generated
+    public String getMobType() {
+       return this.mobType;
+    }
+ 
+-   @Generated
+    public void setEntity(AbstractEntity entity) {
+       this.entity = entity;
+    }
+ 
+-   @Generated
+    public long getSpawnTime() {
+       return this.spawnTime;
+    }
+ 
+-   @Generated
+    public long getAliveTime() {
+       return this.aliveTime;
+    }
+ 
+-   @Generated
+    public long getLastSeen() {
+       return this.lastSeen;
+    }
+ 
+-   @Generated
+    public AbstractLocation getSpawnLocation() {
+       return this.spawnLocation;
+    }
+ 
+-   @Generated
+    @Override
+    public VariableRegistry getVariables() {
+       return this.variables;
+    }
+ 
+-   @Generated
+    @Override
+    public double getLevel() {
+       return this.level;
+    }
+ 
+-   @Generated
+    @Override
+    public int getGlobalCooldown() {
+       return this.globalCooldown;
+    }
+ 
+-   @Generated
+    @Override
+    public void setGlobalCooldown(int globalCooldown) {
+       this.globalCooldown = globalCooldown;
+    }
+ 
+-   @Generated
+    public String getStance() {
+       return this.stance;
+    }
+ 
+-   @Generated
+    public String getLastSignal() {
+       return this.lastSignal;
+    }
+ 
+-   @Generated
+    public int getPlayerKills() {
+       return this.playerKills;
+    }
+ 
+-   @Generated
+    public Optl<UUID> getOwnerUUID() {
+       return this.ownerUUID;
+    }
+ 
+-   @Generated
+    public Optl<UUID> getParentUUID() {
+       return this.parentUUID;
+    }
+ 
+-   @Generated
+    public AbstractTransientEntity getCachedOwner() {
+       return this.cachedOwner;
+    }
+ 
+-   @Generated
+    public AbstractTransientEntity getCachedParent() {
+       return this.cachedParent;
+    }
+ 
+-   @Generated
+    public Optional<ActiveMob> getMount() {
+       return this.mount;
+    }
+ 
+-   @Generated
+    public MythicSpawner getSpawner() {
+       return this.spawner;
+    }
+ 
+-   @Generated
+    @Override
+    public StatRegistry getStatRegistry() {
+       return this.statRegistry;
+    }
+ 
+-   @Generated
+    public DamageRecord getDamageRecord() {
+       return this.damageRecord;
+    }
+ 
+-   @Generated
+    public ActiveMob.ImmunityTable getImmunityTable() {
+       return this.immunityTable;
+    }
+ 
+-   @Generated
+    public MobEars getEars() {
+       return this.ears;
+    }
+ 
+-   @Generated
+    public SpeechBubble getSpeechBubble() {
+       return this.speechBubble;
+    }
+ 
+-   @Generated
+    public AbstractLocation getTrackedLocation() {
+       return this.trackedLocation;
+    }
+ 
+-   @Generated
+    public void setTrackedLocation(AbstractLocation trackedLocation) {
+       this.trackedLocation = trackedLocation;
+    }
+ 
+-   @Generated
+    public boolean isDead() {
+       return this.dead;
+    }
+ 
+-   @Generated
+    public int getNoDamageTicks() {
+       return this.noDamageTicks;
+    }
+ 
+-   @Generated
+    public AbstractEntity getLastAggroCause() {
+       return this.lastAggroCause;
+    }
+ 
+-   @Generated
+    public Set<UUID> getExecutionAudience() {
+       return this.executionAudience;
+    }
+ 
+-   @Generated
+    public void setExecutionAudience(Set<UUID> executionAudience) {
+       this.executionAudience = executionAudience;
+    }
+ 
+-   @Generated
+    public boolean isExecutionAudienceMutatedByMechanic() {
+       return this.executionAudienceMutatedByMechanic;
+    }
+ 
+-   @Generated
+    public void setExecutionAudienceMutatedByMechanic(boolean executionAudienceMutatedByMechanic) {
+       this.executionAudienceMutatedByMechanic = executionAudienceMutatedByMechanic;
+    }
+@@ -1725,7 +1701,6 @@
+          return (ActiveMob.ThreatTable)super.clone();
+       }
+ 
+-      @Generated
+       public Map<UUID, Double> getThreatTable() {
+          return this.threatTable;
+       }

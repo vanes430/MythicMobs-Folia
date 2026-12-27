@@ -1,0 +1,54 @@
+Subject: FearAuraComponent
+
+---
+diff --git a/io/lumine/mythic/core/skills/auras/components/FearAuraComponent.java b/io/lumine/mythic/core/skills/auras/components/FearAuraComponent.java
+--- a/io/lumine/mythic/core/skills/auras/components/FearAuraComponent.java
++++ b/io/lumine/mythic/core/skills/auras/components/FearAuraComponent.java
+@@ -7,10 +7,11 @@
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
++import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.core.skills.auras.Aura;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import io.lumine.mythic.core.skills.mechanics.AuraMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicAuraComponent;
+ import java.util.concurrent.ThreadLocalRandom;
+@@ -28,7 +29,7 @@
+    private float endYaw;
+    private int rotationTicksRemaining;
+    private int rotationTicksTotal;
+-   private Task task;
++   private ScheduledTask task;
+ 
+    public FearAuraComponent(
+       AuraMechanic mechanic,
+@@ -50,8 +51,13 @@
+    public void auraStart() {
+       this.pickNewDirection();
+       if (this.tracker.getEntity().isPresent()) {
+-         this.task = Schedulers.of(this.tracker.getEntity().get().getBukkitEntity()).runRepeating(this::tickFear, 0L, 1L);
+-         this.tracker.registerAuraComponent(this.task);
++         ScheduledTask scheduledTask = this.tracker.getEntity()
++            .get()
++            .getBukkitEntity()
++            .getScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.tickFear(), null, 1L, 1L);
++         this.task = scheduledTask;
++         this.tracker.registerAuraComponent((Terminable) () -> scheduledTask.cancel());
+       }
+    }
+ 
+@@ -182,7 +188,7 @@
+    @Override
+    public void auraStop() {
+       if (this.task != null) {
+-         this.task.terminate();
++         this.task.cancel();
+          this.task = null;
+       }
+    }

@@ -1,0 +1,35 @@
+Subject: ChainMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ChainMechanic.java b/io/lumine/mythic/core/skills/mechanics/ChainMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ChainMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ChainMechanic.java
+@@ -12,8 +12,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+ import io.lumine.mythic.core.logging.MythicLogger;
+@@ -30,6 +30,7 @@
+ import java.util.Optional;
+ import java.util.UUID;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.bukkit.event.entity.EntityDeathEvent;
+ 
+ @MythicMechanic(author = "Ashijin", name = "chain", version = "4.8", description = "Casts a metaskill that bounces between targets")
+@@ -154,7 +155,9 @@
+          }
+ 
+          if (this.potentialTargets.size() > 0) {
+-            this.components.accept(Schedulers.sync().runRepeating(this, this.bounceDelay, this.bounceDelay));
++            io.papermc.paper.threadedregions.scheduler.ScheduledTask scheduledTask = Bukkit.getGlobalRegionScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.run(), Math.max(1L, (long)this.bounceDelay), (long)this.bounceDelay);
++            this.components.accept(scheduledTask::cancel);
+          } else {
+             this.terminate();
+          }

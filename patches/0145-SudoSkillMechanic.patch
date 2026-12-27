@@ -1,0 +1,29 @@
+Subject: SudoSkillMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SudoSkillMechanic.java b/io/lumine/mythic/core/skills/mechanics/SudoSkillMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SudoSkillMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SudoSkillMechanic.java
+@@ -6,7 +6,7 @@
+ import io.lumine.mythic.api.skills.SkillCaster;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillTargeter;
+@@ -67,10 +67,11 @@
+                MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "Executing SudoSkill " + this.skillName);
+                if (this.forceSync) {
+                   newData.setIsAsync(false);
+-                  Schedulers.of(data.getCaster().getEntity().getBukkitEntity()).run(bindVariablesForLaterRun(newData, () -> {
++                  Runnable boundRun = bindVariablesForLaterRun(newData, () -> {
+                      newData.setIsAsync(false);
+                      ms.execute(newData);
+-                  }));
++                  });
++                  data.getCaster().getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> boundRun.run(), null);
+                } else {
+                   ms.execute(newData);
+                }

@@ -1,0 +1,68 @@
+Subject: AttributeMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/AttributeMechanic.java b/io/lumine/mythic/core/skills/mechanics/AttributeMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/AttributeMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/AttributeMechanic.java
+@@ -10,13 +10,14 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDouble;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.bukkit.adapters.BukkitAttribute;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.attribute.Attributable;
+ import org.bukkit.attribute.Attribute;
+ import org.bukkit.attribute.AttributeInstance;
+@@ -53,7 +54,7 @@
+             attr.setBaseValue(this.amount.get(data));
+             int duration = this.duration.get(data).getTicks();
+             if (duration > 0) {
+-               Schedulers.of(data.getCaster().getEntity().getBukkitEntity()).runLater(() -> attr.setBaseValue(original), duration);
++               data.getCaster().getEntity().getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> attr.setBaseValue(original), null, duration);
+             }
+ 
+             return SkillResult.SUCCESS;
+@@ -74,18 +75,25 @@
+             double newValue = this.amount.get(data);
+             int duration = this.duration.get(data, target).getTicks();
+             Entity targetEntity = target.getBukkitEntity();
+-            Schedulers.runOnRegion(
+-               targetEntity,
+-               () -> {
+-                  AttributeInstance attr = entity.getAttribute(bukkitAttribute);
+-                  double original = attr.getBaseValue();
+-                  attr.setBaseValue(newValue);
+-                  if (duration > 0) {
+-                     Schedulers.of(data.getCaster().getEntity().getBukkitEntity())
+-                        .runLater(() -> Schedulers.runOnRegion(targetEntity, () -> attr.setBaseValue(original)), duration);
+-                  }
++            Runnable applyAttribute = () -> {
++               AttributeInstance attr = entity.getAttribute(bukkitAttribute);
++               double original = attr.getBaseValue();
++               attr.setBaseValue(newValue);
++               if (duration > 0) {
++                  data.getCaster().getEntity().getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
++                     if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
++                        attr.setBaseValue(original);
++                     } else {
++                        targetEntity.getScheduler().run(LoaderUtils.getPlugin(), innerTask -> attr.setBaseValue(original), null);
++                     }
++                  }, null, duration);
+                }
+-            );
++            };
++            if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
++               applyAttribute.run();
++            } else {
++               targetEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> applyAttribute.run(), null);
++            }
+             return SkillResult.SUCCESS;
+          } catch (Throwable ex) {
+             ex.printStackTrace();

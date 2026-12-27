@@ -1,0 +1,84 @@
+Subject: DamageTriggerListeners
+
+---
+diff --git a/io/lumine/mythic/bukkit/listeners/triggers/DamageTriggerListeners.java b/io/lumine/mythic/bukkit/listeners/triggers/DamageTriggerListeners.java
+--- a/io/lumine/mythic/bukkit/listeners/triggers/DamageTriggerListeners.java
++++ b/io/lumine/mythic/bukkit/listeners/triggers/DamageTriggerListeners.java
+@@ -12,7 +12,7 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.entities.BukkitBee;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.PluginModule;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -207,7 +207,7 @@
+                   if (am.getType().getMythicEntity() instanceof BukkitBee bukkitBee
+                      && bukkitBee.isPreventStingerLoss()
+                      && event.getDamager() instanceof Bee bee) {
+-                     Schedulers.of(event.getEntity()).runLater(() -> bee.setHasStung(false), 1L);
++                     event.getEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> bee.setHasStung(false), null, 1L);
+                   }
+                }
+ 
+@@ -293,7 +293,7 @@
+                            this.immunityCooldownResets.put(event, () -> immunityTable.clearCooldown(damager));
+                         }
+ 
+-                        Schedulers.of(damaged.getBukkitEntity()).runLater(() -> damaged.setNoDamageTicks(0), 1L);
++                        damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> damaged.setNoDamageTicks(0), null, 1L);
+                      }
+ 
+                      if (am.getType().getShowNameOnDamaged()) {
+@@ -418,7 +418,7 @@
+                      event.setDamage(damage);
+                      MythicLogger.debug(MythicLogger.DebugLevel.SKILL_CHECK, "[Final Damage] is {0}", damage);
+                      if (damagedCaster instanceof ActiveMob am) {
+-                        Schedulers.of(damaged.getBukkitEntity()).runLater(() -> am.signalDamaged(), 1L);
++                        damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> am.signalDamaged(), null, 1L);
+                         if (damager != null) {
+                            if (am.getType().usesThreatTable()
+                               && !am.getEntity().getUniqueId().equals(damager.getUniqueId())
+@@ -525,9 +525,9 @@
+                   }
+ 
+                   if (am.hasImmunityTable()) {
+-                     Schedulers.of(damaged.getBukkitEntity()).runLater(() -> damaged.setNoDamageTicks(0), 1L);
++                     damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> damaged.setNoDamageTicks(0), null, 1L);
+                   } else if (am.getNoDamageTicks() != 20) {
+-                     Schedulers.of(damaged.getBukkitEntity()).runLater(() -> damaged.setNoDamageTicks(am.getNoDamageTicks()), 1L);
++                     damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> damaged.setNoDamageTicks(am.getNoDamageTicks()), null, 1L);
+                   }
+                }
+ 
+@@ -548,7 +548,7 @@
+                      if (damage > 0.0) {
+                         event.setDamage(damage);
+                         if (damagedCaster instanceof ActiveMob am) {
+-                           Schedulers.of(damaged.getBukkitEntity()).runLater(() -> am.signalDamaged(), 1L);
++                           damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> am.signalDamaged(), null, 1L);
+                         }
+                      } else if (damage == 0.0) {
+                         event.setDamage(0.0);
+@@ -634,9 +634,9 @@
+                   }
+ 
+                   if (am.hasImmunityTable()) {
+-                     Schedulers.of(damaged.getBukkitEntity()).runLater(() -> damaged.setNoDamageTicks(0), 1L);
++                     damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> damaged.setNoDamageTicks(0), null, 1L);
+                   } else if (am.getNoDamageTicks() != 20) {
+-                     Schedulers.of(damaged.getBukkitEntity()).runLater(() -> damaged.setNoDamageTicks(am.getNoDamageTicks()), 1L);
++                     damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> damaged.setNoDamageTicks(am.getNoDamageTicks()), null, 1L);
+                   }
+ 
+                   if (am.getType().getDigOutOfGround() && event.getCause() == DamageCause.SUFFOCATION) {
+@@ -663,7 +663,7 @@
+                      if (damage > 0.0) {
+                         event.setDamage(damage);
+                         if (damagedCaster instanceof ActiveMob am) {
+-                           Schedulers.of(damaged.getBukkitEntity()).runLater(() -> am.signalDamaged(), 1L);
++                           damaged.getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> am.signalDamaged(), null, 1L);
+                         }
+                      } else if (damage == 0.0) {
+                         event.setDamage(0.0);

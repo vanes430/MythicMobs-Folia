@@ -1,0 +1,55 @@
+Subject: MetaSkill
+
+---
+diff --git a/io/lumine/mythic/core/skills/MetaSkill.java b/io/lumine/mythic/core/skills/MetaSkill.java
+--- a/io/lumine/mythic/core/skills/MetaSkill.java
++++ b/io/lumine/mythic/core/skills/MetaSkill.java
+@@ -16,8 +16,8 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicSkillEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.config.MythicLineConfigImpl;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.MobType;
+@@ -42,7 +42,9 @@
+ import java.util.Queue;
+ import java.util.Set;
+ import java.util.UUID;
++import java.util.concurrent.TimeUnit;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.jetbrains.annotations.NotNull;
+ 
+ public class MetaSkill extends AbstractSkill implements Skill {
+@@ -606,9 +608,14 @@
+          if (mbs instanceof DelaySkill delaySkill) {
+             AbstractSkill.DelayedSkill ds = new AbstractSkill.DelayedSkill(data, skillqueue);
+             if (data.isAsync()) {
+-               Schedulers.async().runLater(ds, delaySkill.getTicks(data));
++               Bukkit.getAsyncScheduler()
++                  .runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), delaySkill.getTicks(data) * 50L, TimeUnit.MILLISECONDS);
+             } else {
+-               Schedulers.of(data.getCaster().getEntity().getBukkitEntity()).runLater(ds, delaySkill.getTicks(data));
++               data.getCaster()
++                  .getEntity()
++                  .getBukkitEntity()
++                  .getScheduler()
++                  .runDelayed(LoaderUtils.getPlugin(), task -> ds.run(), null, delaySkill.getTicks(data));
+             }
+             break;
+          }
+@@ -733,8 +740,9 @@
+ 
+       @NotNull
+       @Override
+-      public Object[] toArray() {
+-         return (Object[])this.array.clone();
++      @SuppressWarnings("unchecked")
++      public K[] toArray() {
++         return (K[])this.array.clone();
+       }
+ 
+       @NotNull

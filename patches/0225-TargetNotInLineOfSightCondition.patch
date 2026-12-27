@@ -1,0 +1,38 @@
+Subject: TargetNotInLineOfSightCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/TargetNotInLineOfSightCondition.java b/io/lumine/mythic/core/skills/conditions/all/TargetNotInLineOfSightCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/TargetNotInLineOfSightCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/TargetNotInLineOfSightCondition.java
+@@ -1,14 +1,14 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Creature;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(
+    author = "Ashijin",
+@@ -27,9 +27,10 @@
+          return true;
+       } else {
+          Creature c = (Creature)entity.getBukkitEntity();
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(c)) {
+-            Boolean result = Schedulers.of(c).supply(() -> this.checkNotInLineOfSight(c)).join();
+-            return result != null ? result : false;
++         if (!Bukkit.isOwnedByCurrentRegion(c)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            c.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkNotInLineOfSight(c)), null);
++            return future.join();
+          } else {
+             return this.checkNotInLineOfSight(c);
+          }

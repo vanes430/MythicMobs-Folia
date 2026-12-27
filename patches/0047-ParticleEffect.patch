@@ -1,0 +1,87 @@
+Subject: ParticleEffect
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/particles/ParticleEffect.java b/io/lumine/mythic/bukkit/utils/particles/ParticleEffect.java
+--- a/io/lumine/mythic/bukkit/utils/particles/ParticleEffect.java
++++ b/io/lumine/mythic/bukkit/utils/particles/ParticleEffect.java
+@@ -1,8 +1,15 @@
+ package io.lumine.mythic.bukkit.utils.particles;
+ 
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.logging.Log;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.tasks.Task;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
++import org.bukkit.Bukkit;
+ 
+ public class ParticleEffect {
+    public abstract class ParticleEffectAnimator implements Runnable, Terminable {
+@@ -11,7 +18,62 @@
+       private int iteration = 0;
+ 
+       public void start() {
+-         this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
++         AtomicInteger timesRan = new AtomicInteger(0);
++         AtomicBoolean cancelled = new AtomicBoolean(false);
++         AtomicReference<ScheduledTask> handle = new AtomicReference<>();
++         Task baseTask = new Task() {
++            @Override
++            public int getTimesRan() {
++               return timesRan.get();
++            }
++
++            @Override
++            public boolean stop() {
++               if (!cancelled.compareAndSet(false, true)) {
++                  return false;
++               }
++               ScheduledTask scheduledTask = handle.get();
++               if (scheduledTask != null) {
++                  scheduledTask.cancel();
++               }
++               return true;
++            }
++
++            @Override
++            public int getBukkitId() {
++               throw new UnsupportedOperationException();
++            }
++
++            @Override
++            public boolean hasTerminated() {
++               return cancelled.get();
++            }
++         };
++         this.task = baseTask;
++         ScheduledTask scheduledTask = Bukkit.getAsyncScheduler()
++            .runAtFixedRate(
++               LoaderUtils.getPlugin(),
++               task -> {
++                  if (cancelled.get()) {
++                     task.cancel();
++                     return;
++                  }
++                  try {
++                     this.run();
++                     timesRan.incrementAndGet();
++                  } catch (Throwable ex) {
++                     Log.severe("[SCHEDULER] Exception thrown whilst executing task");
++                     ex.printStackTrace();
++                  }
++                  if (cancelled.get()) {
++                     task.cancel();
++                  }
++               },
++               Math.max(1L, 0L) * 50L,
++               Math.max(1L, (long)this.interval) * 50L,
++               TimeUnit.MILLISECONDS
++            );
++         handle.set(scheduledTask);
+       }
+ 
+       @Override

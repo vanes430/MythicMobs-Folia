@@ -1,0 +1,44 @@
+Subject: RecoilEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/RecoilEffect.java b/io/lumine/mythic/core/skills/mechanics/RecoilEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/RecoilEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/RecoilEffect.java
+@@ -7,12 +7,13 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ @MythicMechanic(
+@@ -54,7 +55,7 @@
+       float recoilValue = this.recoil.get(data);
+       float sneakingMod = this.sneakingMod.get(data);
+       float sprintingMod = this.sprintingMod.get(data);
+-      Schedulers.runOnRegion(player, () -> {
++      Runnable applyRunnable = () -> {
+          float pitchDelta = basePitchDelta;
+          float yawDelta = baseYawDelta;
+          if (player.isSneaking()) {
+@@ -66,7 +67,12 @@
+          pitchDelta *= recoilValue;
+          yawDelta *= recoilValue;
+          this.getPlugin().getVolatileCodeHandler().getEntityHandler().setPlayerRotation(target.asPlayer(), yawDelta, pitchDelta, true);
+-      });
++      };
++      if (Bukkit.isOwnedByCurrentRegion(player)) {
++         applyRunnable.run();
++      } else {
++         player.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

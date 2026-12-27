@@ -1,0 +1,57 @@
+Subject: ReloadCommand
+
+---
+diff --git a/io/lumine/mythic/bukkit/commands/ReloadCommand.java b/io/lumine/mythic/bukkit/commands/ReloadCommand.java
+--- a/io/lumine/mythic/bukkit/commands/ReloadCommand.java
++++ b/io/lumine/mythic/bukkit/commands/ReloadCommand.java
+@@ -1,15 +1,14 @@
+ package io.lumine.mythic.bukkit.commands;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicPostReloadedEvent;
+ import io.lumine.mythic.bukkit.events.MythicPreReloadEvent;
+ import io.lumine.mythic.bukkit.events.MythicReloadCompleteEvent;
+ import io.lumine.mythic.bukkit.events.MythicReloadEvent;
+ import io.lumine.mythic.bukkit.events.MythicReloadedEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.commands.Command;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.config.MythicLang;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+@@ -89,10 +88,10 @@
+          this.doReloadPart2(sender, profiling);
+          this.getPlugin().getPlaceholderManager().setAcceptingRegisteredParsers(false);
+       } else {
+-         Schedulers.async().run(() -> {
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), asyncTask -> {
+             this.getPlugin().getPlaceholderManager().setAcceptingRegisteredParsers(true);
+             this.doReloadPart1(sender, profiling);
+-            Schedulers.sync().run(() -> {
++            Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> {
+                this.doReloadPart2(sender, profiling);
+                this.getPlugin().getPlaceholderManager().setAcceptingRegisteredParsers(false);
+             });
+@@ -148,15 +147,15 @@
+    private void doReloadPart2(CommandSender sender, boolean profiling) {
+       try {
+          for (ActiveMob am : this.getPlugin().getMobManager().getActiveMobs()) {
+-            if (ServerVersion.isFolia() && am.getEntity() != null && !FoliaHelper.isOwnedByCurrentRegion(am.getEntity().getBukkitEntity())) {
+-               Schedulers.of(am.getEntity().getBukkitEntity()).run(() -> {
++            if (am.getEntity() != null && !Bukkit.isOwnedByCurrentRegion(am.getEntity().getBukkitEntity())) {
++               am.getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
+                   try {
+                      am.remountSpawner();
+                      am.remountType();
+                      am.getStatRegistry().refresh();
+-                  } catch (Exception | Error var2x) {
++                  } catch (Exception | Error ex) {
+                   }
+-               });
++               }, null);
+             } else {
+                am.remountSpawner();
+                am.remountType();

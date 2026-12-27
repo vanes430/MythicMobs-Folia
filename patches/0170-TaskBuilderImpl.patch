@@ -1,0 +1,230 @@
+Subject: TaskBuilderImpl
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/tasks/builder/TaskBuilderImpl.java b/io/lumine/mythic/bukkit/utils/tasks/builder/TaskBuilderImpl.java
+--- a/io/lumine/mythic/bukkit/utils/tasks/builder/TaskBuilderImpl.java
++++ b/io/lumine/mythic/bukkit/utils/tasks/builder/TaskBuilderImpl.java
+@@ -1,14 +1,23 @@
+ package io.lumine.mythic.bukkit.utils.tasks.builder;
+ 
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.Delegates;
++import io.lumine.mythic.bukkit.utils.logging.Log;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.promise.Promise;
+ import io.lumine.mythic.bukkit.utils.promise.ThreadContext;
+ import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.tasks.Ticks;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.concurrent.Callable;
+ import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicReference;
+ import java.util.function.Consumer;
++import java.util.function.Function;
+ import java.util.function.Supplier;
+ import javax.annotation.Nonnull;
++import org.bukkit.Bukkit;
+ 
+ class TaskBuilderImpl implements TaskBuilder {
+    static final TaskBuilder INSTANCE = new TaskBuilderImpl();
+@@ -30,6 +39,97 @@
+       return this.async;
+    }
+ 
++   private static Task scheduleRepeatingTicks(ThreadContext context, long delayTicks, long intervalTicks, Consumer<Task> consumer) {
++      return scheduleRepeating(consumer, schedulerTaskConsumer -> {
++         if (context == ThreadContext.ASYNC) {
++            return Bukkit.getAsyncScheduler()
++               .runAtFixedRate(
++                  LoaderUtils.getPlugin(),
++                  schedulerTaskConsumer,
++                  Math.max(1L, delayTicks) * 50L,
++                  intervalTicks * 50L,
++                  TimeUnit.MILLISECONDS
++               );
++         } else {
++            return Bukkit.getGlobalRegionScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), schedulerTaskConsumer, Math.max(1L, delayTicks), intervalTicks);
++         }
++      });
++   }
++
++   private static Task scheduleRepeatingTime(
++      ThreadContext context, long delay, TimeUnit delayUnit, long interval, TimeUnit intervalUnit, Consumer<Task> consumer
++   ) {
++      if (context == ThreadContext.ASYNC) {
++         long delayMillis = Math.max(1L, delayUnit.toMillis(delay));
++         long intervalMillis = Math.max(1L, intervalUnit.toMillis(interval));
++         return scheduleRepeating(
++            consumer,
++            schedulerTaskConsumer -> Bukkit.getAsyncScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), schedulerTaskConsumer, delayMillis, intervalMillis, TimeUnit.MILLISECONDS)
++         );
++      }
++      long delayTicks = Ticks.from(delay, delayUnit);
++      long intervalTicks = Math.max(1L, Ticks.from(interval, intervalUnit));
++      return scheduleRepeating(
++         consumer,
++         schedulerTaskConsumer -> Bukkit.getGlobalRegionScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), schedulerTaskConsumer, Math.max(1L, delayTicks), intervalTicks)
++      );
++   }
++
++   private static Task scheduleRepeating(Consumer<Task> consumer, Function<Consumer<ScheduledTask>, ScheduledTask> schedulerCall) {
++      AtomicInteger timesRan = new AtomicInteger(0);
++      AtomicBoolean cancelled = new AtomicBoolean(false);
++      AtomicReference<ScheduledTask> handle = new AtomicReference<>();
++      Task task = new Task() {
++         @Override
++         public int getTimesRan() {
++            return timesRan.get();
++         }
++
++         @Override
++         public boolean stop() {
++            if (!cancelled.compareAndSet(false, true)) {
++               return false;
++            }
++            ScheduledTask scheduledTask = handle.get();
++            if (scheduledTask != null) {
++               scheduledTask.cancel();
++            }
++            return true;
++         }
++
++         @Override
++         public int getBukkitId() {
++            throw new UnsupportedOperationException();
++         }
++
++         @Override
++         public boolean hasTerminated() {
++            return cancelled.get();
++         }
++      };
++      ScheduledTask scheduledTask = schedulerCall.apply(scheduled -> {
++         if (cancelled.get()) {
++            scheduled.cancel();
++            return;
++         }
++         try {
++            consumer.accept(task);
++            timesRan.incrementAndGet();
++         } catch (Throwable ex) {
++            Log.severe("[SCHEDULER] Exception thrown whilst executing task");
++            ex.printStackTrace();
++         }
++         if (cancelled.get()) {
++            scheduled.cancel();
++         }
++      });
++      handle.set(scheduledTask);
++      return task;
++   }
++
+    private static class ContextualPromiseBuilderImpl implements ContextualPromiseBuilder {
+       private final ThreadContext context;
+ 
+@@ -40,19 +140,19 @@
+       @Nonnull
+       @Override
+       public <T> Promise<T> supply(@Nonnull Supplier<T> supplier) {
+-         return Schedulers.get(this.context).supply(supplier);
++         return Promise.supplying(this.context, supplier);
+       }
+ 
+       @Nonnull
+       @Override
+       public <T> Promise<T> call(@Nonnull Callable<T> callable) {
+-         return Schedulers.get(this.context).call(callable);
++         return Promise.supplying(this.context, Delegates.callableToSupplier(callable));
+       }
+ 
+       @Nonnull
+       @Override
+       public Promise<Void> run(@Nonnull Runnable runnable) {
+-         return Schedulers.get(this.context).run(runnable);
++         return Promise.supplying(this.context, Delegates.runnableToSupplier(runnable));
+       }
+    }
+ 
+@@ -70,13 +170,13 @@
+       @Nonnull
+       @Override
+       public Task consume(@Nonnull Consumer<Task> consumer) {
+-         return Schedulers.get(this.context).runRepeating(consumer, this.delay, this.interval);
++         return scheduleRepeatingTicks(this.context, this.delay, this.interval, consumer);
+       }
+ 
+       @Nonnull
+       @Override
+       public Task run(@Nonnull Runnable runnable) {
+-         return Schedulers.get(this.context).runRepeating(runnable, this.delay, this.interval);
++         return scheduleRepeatingTicks(this.context, this.delay, this.interval, task -> runnable.run());
+       }
+    }
+ 
+@@ -98,13 +198,13 @@
+       @Nonnull
+       @Override
+       public Task consume(@Nonnull Consumer<Task> consumer) {
+-         return Schedulers.get(this.context).runRepeating(consumer, this.delay, this.delayUnit, this.interval, this.intervalUnit);
++         return scheduleRepeatingTime(this.context, this.delay, this.delayUnit, this.interval, this.intervalUnit, consumer);
+       }
+ 
+       @Nonnull
+       @Override
+       public Task run(@Nonnull Runnable runnable) {
+-         return Schedulers.get(this.context).runRepeating(runnable, this.delay, this.delayUnit, this.interval, this.intervalUnit);
++         return scheduleRepeatingTime(this.context, this.delay, this.delayUnit, this.interval, this.intervalUnit, task -> runnable.run());
+       }
+    }
+ 
+@@ -120,19 +220,19 @@
+       @Nonnull
+       @Override
+       public <T> Promise<T> supply(@Nonnull Supplier<T> supplier) {
+-         return Schedulers.get(this.context).supplyLater(supplier, this.delay);
++         return Promise.supplyingDelayed(this.context, supplier, this.delay);
+       }
+ 
+       @Nonnull
+       @Override
+       public <T> Promise<T> call(@Nonnull Callable<T> callable) {
+-         return Schedulers.get(this.context).callLater(callable, this.delay);
++         return Promise.supplyingDelayed(this.context, Delegates.callableToSupplier(callable), this.delay);
+       }
+ 
+       @Nonnull
+       @Override
+       public Promise<Void> run(@Nonnull Runnable runnable) {
+-         return Schedulers.get(this.context).runLater(runnable, this.delay);
++         return Promise.supplyingDelayed(this.context, Delegates.runnableToSupplier(runnable), this.delay);
+       }
+ 
+       @Nonnull
+@@ -156,19 +256,19 @@
+       @Nonnull
+       @Override
+       public <T> Promise<T> supply(@Nonnull Supplier<T> supplier) {
+-         return Schedulers.get(this.context).supplyLater(supplier, this.delay, this.delayUnit);
++         return Promise.supplyingDelayed(this.context, supplier, this.delay, this.delayUnit);
+       }
+ 
+       @Nonnull
+       @Override
+       public <T> Promise<T> call(@Nonnull Callable<T> callable) {
+-         return Schedulers.get(this.context).callLater(callable, this.delay, this.delayUnit);
++         return Promise.supplyingDelayed(this.context, Delegates.callableToSupplier(callable), this.delay, this.delayUnit);
+       }
+ 
+       @Nonnull
+       @Override
+       public Promise<Void> run(@Nonnull Runnable runnable) {
+-         return Schedulers.get(this.context).runLater(runnable, this.delay, this.delayUnit);
++         return Promise.supplyingDelayed(this.context, Delegates.runnableToSupplier(runnable), this.delay, this.delayUnit);
+       }
+ 
+       @Nonnull

@@ -1,0 +1,39 @@
+Subject: Nameplate
+
+---
+diff --git a/io/lumine/mythic/core/holograms/types/Nameplate.java b/io/lumine/mythic/core/holograms/types/Nameplate.java
+--- a/io/lumine/mythic/core/holograms/types/Nameplate.java
++++ b/io/lumine/mythic/core/holograms/types/Nameplate.java
+@@ -8,7 +8,7 @@
+ import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+ import io.lumine.mythic.bukkit.events.MythicMobDespawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+@@ -16,7 +16,10 @@
+ import io.lumine.mythic.core.holograms.HologramExecutor;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.UUID;
++import java.util.concurrent.TimeUnit;
++import org.bukkit.Bukkit;
+ 
+ public class Nameplate implements Terminable {
+    private final ActiveMob activemob;
+@@ -67,8 +70,10 @@
+             this.terminate();
+          }
+       }));
+-      this.components.accept(Schedulers.async().runRepeating(task -> this.check(), 1L, 10L));
+-      this.components.accept(Schedulers.async().runRepeating(() -> this.teleport(), 1L, 1L));
++      ScheduledTask checkTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.check(), 50L, 500L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> checkTask.cancel());
++      ScheduledTask teleportTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.teleport(), 50L, 50L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> teleportTask.cancel());
+    }
+ 
+    public boolean check() {

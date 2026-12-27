@@ -1,0 +1,40 @@
+Subject: SpeechBubble
+
+---
+diff --git a/io/lumine/mythic/core/holograms/types/SpeechBubble.java b/io/lumine/mythic/core/holograms/types/SpeechBubble.java
+--- a/io/lumine/mythic/core/holograms/types/SpeechBubble.java
++++ b/io/lumine/mythic/core/holograms/types/SpeechBubble.java
+@@ -9,16 +9,19 @@
+ import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+ import io.lumine.mythic.bukkit.events.MythicMobDespawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+ import io.lumine.mythic.core.holograms.HologramExecutor;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.utils.MythicUtil;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Collection;
+ import java.util.UUID;
++import java.util.concurrent.TimeUnit;
+ import java.util.function.Supplier;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ 
+ public class SpeechBubble implements Terminable {
+    private final HologramManager manager;
+@@ -58,8 +61,10 @@
+             this.terminate();
+          }
+       }));
+-      this.components.accept(Schedulers.async().runRepeating(() -> this.check(), 1L, 10L));
+-      this.components.accept(Schedulers.async().runRepeating(() -> this.teleport(), 1L, 1L));
++      ScheduledTask checkTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.check(), 50L, 500L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> checkTask.cancel());
++      ScheduledTask teleportTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.teleport(), 50L, 50L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> teleportTask.cancel());
+    }
+ 
+    public boolean check() {

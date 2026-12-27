@@ -1,0 +1,65 @@
+Subject: MobBullet
+
+---
+diff --git a/io/lumine/mythic/core/skills/projectiles/bullet/MobBullet.java b/io/lumine/mythic/core/skills/projectiles/bullet/MobBullet.java
+--- a/io/lumine/mythic/core/skills/projectiles/bullet/MobBullet.java
++++ b/io/lumine/mythic/core/skills/projectiles/bullet/MobBullet.java
+@@ -9,8 +9,7 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.events.MythicMobDespawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+@@ -19,6 +18,7 @@
+ import io.lumine.mythic.core.skills.projectiles.ProjectileBulletType;
+ import io.lumine.mythic.core.skills.projectiles.ProjectileBulletableTracker;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.ArmorStand;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.EntityType;
+@@ -146,11 +146,7 @@
+                }
+             }
+          };
+-         if (ServerVersion.isFolia()) {
+-            Schedulers.of(BukkitAdapter.adapt(l)).run(spawnRunnable);
+-         } else {
+-            Schedulers.ensureSync(spawnRunnable);
+-         }
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), BukkitAdapter.adapt(l), task -> spawnRunnable.run());
+       }
+ 
+       @Override
+@@ -177,10 +173,10 @@
+                   this.bullet.teleport(ol);
+                }
+             };
+-            if (ServerVersion.isFolia() && this.bullet != null) {
+-               Schedulers.of(BukkitAdapter.adapt(this.bullet)).run(tickRunnable);
++            if (this.bullet != null) {
++               BukkitAdapter.adapt(this.bullet).getScheduler().run(LoaderUtils.getPlugin(), task -> tickRunnable.run(), null);
+             } else {
+-               Schedulers.ensureSync(tickRunnable);
++               Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> tickRunnable.run());
+             }
+          } else {
+             this.markBulletHitTermination(this.getProjectile());
+@@ -199,10 +195,10 @@
+                bullet.remove();
+             }
+          };
+-         if (ServerVersion.isFolia() && this.bullet != null) {
+-            Schedulers.of(BukkitAdapter.adapt(this.bullet)).run(despawnRunnable);
++         if (this.bullet != null) {
++            BukkitAdapter.adapt(this.bullet).getScheduler().run(LoaderUtils.getPlugin(), task -> despawnRunnable.run(), null);
+          } else {
+-            Schedulers.ensureSync(despawnRunnable);
++            Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> despawnRunnable.run());
+          }
+ 
+          if (this.bullet != null) {

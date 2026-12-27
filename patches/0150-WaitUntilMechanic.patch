@@ -1,0 +1,105 @@
+Subject: WaitUntilMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/WaitUntilMechanic.java b/io/lumine/mythic/core/skills/mechanics/WaitUntilMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/WaitUntilMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/WaitUntilMechanic.java
+@@ -7,21 +7,20 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+-import io.lumine.mythic.bukkit.utils.tasks.TaskScheduler;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.concurrent.CompletableFuture;
+-import java.util.function.Consumer;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Seyarada", name = "wait", description = "Wait execution to finish before executing the next mechanic")
+ public class WaitUntilMechanic extends SkillMechanic implements IWaitableSkill, IDummySkill {
+@@ -82,19 +81,11 @@
+       final CompletableFuture<Boolean> future = new CompletableFuture<>();
+       final int maxTicks = this.timeout.get(data).getTicks();
+       final int interval = Math.max(1, this.checkInterval.get(data).getTicks());
+-      TaskScheduler scheduler;
+-      if (data.getCaster() != null && data.getCaster().getEntity() != null && data.getCaster().getEntity().getBukkitEntity() != null) {
+-         scheduler = Schedulers.of(data.getCaster().getEntity().getBukkitEntity());
+-      } else if (data.getCaster() != null && data.getCaster().getLocation() != null) {
+-         scheduler = Schedulers.of(BukkitAdapter.adapt(data.getCaster().getLocation()));
+-      } else {
+-         scheduler = Schedulers.sync();
+-      }
+-
+-      scheduler.runRepeating(new Consumer<Task>() {
++      final ScheduledTask[] taskRef = new ScheduledTask[1];
++      Runnable waitTask = new Runnable() {
+          private int elapsedTicks = 0;
+ 
+-         public void accept(Task task) {
++         public void run() {
+             if (maxTicks > 0 && this.elapsedTicks >= maxTicks) {
+                MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "WaitUntil timed out after {0} ticks", this.elapsedTicks);
+                WaitUntilMechanic.this.onTimeoutSkill.ifPresent(skill -> {
+@@ -104,13 +95,17 @@
+                   }
+                });
+                future.complete(!WaitUntilMechanic.this.shouldCancelMetaskill);
+-               task.stop();
++               if (taskRef[0] != null) {
++                  taskRef[0].cancel();
++               }
+             } else {
+                if (WaitUntilMechanic.this.cancelConditions != null) {
+                   for (SkillCondition condition : WaitUntilMechanic.this.cancelConditions) {
+                      if (condition.evaluateCaster(data)) {
+                         future.complete(false);
+-                        task.stop();
++                        if (taskRef[0] != null) {
++                           taskRef[0].cancel();
++                        }
+                         return;
+                      }
+                   }
+@@ -128,13 +123,28 @@
+ 
+                if (allPassed) {
+                   future.complete(true);
+-                  task.stop();
++                  if (taskRef[0] != null) {
++                     taskRef[0].cancel();
++                  }
+                } else {
+                   this.elapsedTicks = this.elapsedTicks + interval;
+                }
+             }
+          }
+-      }, 0L, interval);
++      };
++      if (data.getCaster() != null && data.getCaster().getEntity() != null && data.getCaster().getEntity().getBukkitEntity() != null) {
++         taskRef[0] = data.getCaster()
++            .getEntity()
++            .getBukkitEntity()
++            .getScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> waitTask.run(), null, 1L, interval);
++      } else if (data.getCaster() != null && data.getCaster().getLocation() != null) {
++         taskRef[0] = Bukkit.getRegionScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), BukkitAdapter.adapt(data.getCaster().getLocation()), scheduledTask -> waitTask.run(), 1L, interval);
++      } else {
++         taskRef[0] = Bukkit.getGlobalRegionScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> waitTask.run(), 1L, interval);
++      }
+       return future;
+    }
+ }

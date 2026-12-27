@@ -1,0 +1,32 @@
+Subject: CustomComponentRegistry
+
+---
+diff --git a/io/lumine/mythic/core/skills/CustomComponentRegistry.java b/io/lumine/mythic/core/skills/CustomComponentRegistry.java
+--- a/io/lumine/mythic/core/skills/CustomComponentRegistry.java
++++ b/io/lumine/mythic/core/skills/CustomComponentRegistry.java
+@@ -14,7 +14,7 @@
+ import io.lumine.mythic.bukkit.events.MythicPlaceholdersLoadEvent;
+ import io.lumine.mythic.bukkit.events.MythicTargeterLoadEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderExecutor;
+ import io.lumine.mythic.core.skills.placeholders.metakeywords.MetaKeywordRegistrar;
+@@ -32,6 +32,7 @@
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.Map;
++import org.bukkit.Bukkit;
+ import org.bukkit.event.Event;
+ import org.bukkit.plugin.java.JavaPlugin;
+ 
+@@ -137,7 +138,7 @@
+          }
+       });
+       Events.subscribe(MythicPlaceholdersLoadEvent.class).handler(this::injectPlaceholders);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          PlaceholderExecutor placeholderManager = MythicBukkit.inst().getPlaceholderManager();
+          if (placeholderManager != null && placeholderManager.isInitialized()) {
+             this.injectPlaceholders(placeholderManager);

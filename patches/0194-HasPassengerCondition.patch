@@ -1,0 +1,38 @@
+Subject: HasPassengerCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/HasPassengerCondition.java b/io/lumine/mythic/core/skills/conditions/all/HasPassengerCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/HasPassengerCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/HasPassengerCondition.java
+@@ -1,13 +1,13 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "haspassenger", aliases = {}, description = "If the target entity has a passenger")
+ public class HasPassengerCondition extends SkillCondition implements IEntityCondition {
+@@ -17,8 +17,11 @@
+ 
+    @Override
+    public boolean check(AbstractEntity e) {
+-      return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(e.getBukkitEntity())
+-         ? Schedulers.of(e.getBukkitEntity()).supply(() -> !e.getBukkitEntity().getPassengers().isEmpty()).join()
+-         : !e.getBukkitEntity().getPassengers().isEmpty();
++      if (!Bukkit.isOwnedByCurrentRegion(e.getBukkitEntity())) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         e.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(!e.getBukkitEntity().getPassengers().isEmpty()), null);
++         return future.join();
++      }
++      return !e.getBukkitEntity().getPassengers().isEmpty();
+    }
+ }

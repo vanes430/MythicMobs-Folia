@@ -1,0 +1,34 @@
+Subject: SetMobColorMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetMobColorMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetMobColorMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetMobColorMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetMobColorMechanic.java
+@@ -6,11 +6,12 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.bukkit.entities.properties.ColoredProperty;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+ 
+ @MythicMechanic(author = "Ashijin", name = "setmobcolor", aliases = "setcolor", description = "Sets the color the target entity. Must be a colorable entity.")
+@@ -26,7 +27,12 @@
+    @Override
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       Entity bukkitTarget = target.getBukkitEntity();
+-      Schedulers.runOnRegion(bukkitTarget, () -> this.color.applyProperties(bukkitTarget));
++      Runnable applyRunnable = () -> this.color.applyProperties(bukkitTarget);
++      if (Bukkit.isOwnedByCurrentRegion(bukkitTarget)) {
++         applyRunnable.run();
++      } else {
++         bukkitTarget.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

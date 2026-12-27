@@ -1,0 +1,62 @@
+Subject: LegacyGenerator
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java b/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
+--- a/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
++++ b/io/lumine/mythic/core/spawning/random/generators/LegacyGenerator.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.spawning.random.generators;
+ 
++import org.bukkit.Bukkit;
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Maps;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+@@ -9,12 +10,10 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.caffeine.cache.Cache;
+-import io.lumine.mythic.bukkit.utils.caffeine.cache.Caffeine;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import com.github.benmanes.caffeine.cache.Cache;
++import com.github.benmanes.caffeine.cache.Caffeine;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnGenerator;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnPoint;
+@@ -65,13 +64,19 @@
+                      break;
+                   }
+ 
+-                  Schedulers.runOnRegion(player.getBukkitEntity(), () -> {
++                  org.bukkit.entity.Entity playerEntity = player.getBukkitEntity();
++                  Runnable generatePoints = () -> {
+                      try {
+                         this.generatePointsNearPlayer(world, player, spawnRadiusMax, spawnRadiusMin, spawnRadiusY);
+                      } catch (Exception ex) {
+                         ex.printStackTrace();
+                      }
+-                  });
++                  };
++                  if (Bukkit.isOwnedByCurrentRegion(playerEntity)) {
++                     generatePoints.run();
++                  } else {
++                     playerEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> generatePoints.run(), null);
++                  }
+                }
+             }
+          }
+@@ -251,8 +256,8 @@
+                      cache.invalidate(rsp);
+                      List<RandomSpawner> spawners = worldSpawners.get(rsp.getPointType());
+                      Location spawnLocation = BukkitAdapter.adapt(rsp.getLocation());
+-                     if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(spawnLocation)) {
+-                        Schedulers.of(spawnLocation).run(() -> this.getManager().doSpawns(rsp, spawners));
++                     if (!Bukkit.isOwnedByCurrentRegion(spawnLocation)) {
++                        Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), spawnLocation, () -> this.getManager().doSpawns(rsp, spawners));
+                         available--;
+                      } else if (this.getManager().doSpawns(rsp, spawners)) {
+                         available--;

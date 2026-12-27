@@ -1,0 +1,18 @@
+Subject: ArmorStandBullet
+
+---
+diff --git a/io/lumine/mythic/core/skills/projectiles/bullet/ArmorStandBullet.java b/io/lumine/mythic/core/skills/projectiles/bullet/ArmorStandBullet.java
+--- a/io/lumine/mythic/core/skills/projectiles/bullet/ArmorStandBullet.java
++++ b/io/lumine/mythic/core/skills/projectiles/bullet/ArmorStandBullet.java
+@@ -192,10 +192,8 @@
+                stand.setHeadPose(new EulerAngle(-pitch, 0.0, 0.0));
+                Location loc = to.clone().add(delta).subtract(0.0, 1.4375, 0.0);
+                loc.setYaw((float)Math.toDegrees(-yaw));
+-               if (ServerVersion.isFolia()) {
++               {
+                   stand.teleportAsync(loc);
+-               } else {
+-                  stand.teleport(loc);
+                }
+             }
+          }

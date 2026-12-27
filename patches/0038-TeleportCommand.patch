@@ -1,0 +1,26 @@
+Subject: TeleportCommand
+
+---
+diff --git a/io/lumine/mythic/bukkit/commands/pins/TeleportCommand.java b/io/lumine/mythic/bukkit/commands/pins/TeleportCommand.java
+--- a/io/lumine/mythic/bukkit/commands/pins/TeleportCommand.java
++++ b/io/lumine/mythic/bukkit/commands/pins/TeleportCommand.java
+@@ -6,7 +6,6 @@
+ import io.lumine.mythic.bukkit.commands.CommandHelper;
+ import io.lumine.mythic.bukkit.utils.CollectionUtils;
+ import io.lumine.mythic.bukkit.utils.commands.Command;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.pins.Pin;
+ import java.util.Collections;
+ import java.util.List;
+@@ -33,10 +32,8 @@
+       Pin pin = maybePin.get();
+       AbstractLocation aLocation = pin.getLocations().get(0);
+       Location location = BukkitAdapter.adapt(aLocation);
+-      if (ServerVersion.isFolia()) {
++      {
+          player.teleportAsync(location);
+-      } else {
+-         player.teleport(location);
+       }
+ 
+       player.playSound(location, "block.respawn_anchor.deplete", 1.0F, 2.0F);

@@ -1,0 +1,57 @@
+Subject: AnimateArmorStandMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/AnimateArmorStandMechanic.java b/io/lumine/mythic/core/skills/mechanics/AnimateArmorStandMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/AnimateArmorStandMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/AnimateArmorStandMechanic.java
+@@ -7,13 +7,14 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.ArmorStand;
+ import org.bukkit.util.EulerAngle;
+ 
+@@ -250,7 +251,7 @@
+          return SkillResult.INVALID_TARGET;
+       } else {
+          int duration = this.duration.get(data, target).getTicks();
+-         Schedulers.runOnRegion(as, () -> {
++         Runnable animate = () -> {
+             double hxD = this.h != null ? (this.h.getX() - as.getHeadPose().getX()) / duration : 0.0;
+             double hyD = this.h != null ? (this.h.getY() - as.getHeadPose().getY()) / duration : 0.0;
+             double hzD = this.h != null ? (this.h.getZ() - as.getHeadPose().getZ()) / duration : 0.0;
+@@ -271,7 +272,7 @@
+             double rlzD = this.rl != null ? (this.rl.getZ() - as.getRightLegPose().getZ()) / duration : 0.0;
+ 
+             for (int i = 0; i < duration; i++) {
+-               Schedulers.of(as).runLater(() -> {
++               as.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                   if (this.h != null) {
+                      as.setHeadPose(as.getHeadPose().add(hxD, hyD, hzD));
+                   }
+@@ -295,9 +296,14 @@
+                   if (this.rl != null) {
+                      as.setRightLegPose(as.getRightLegPose().add(rlxD, rlyD, rlzD));
+                   }
+-               }, i + 1);
++               }, null, i + 1);
+             }
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(as)) {
++            animate.run();
++         } else {
++            as.getScheduler().run(LoaderUtils.getPlugin(), task -> animate.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       }
+    }

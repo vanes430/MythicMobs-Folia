@@ -1,0 +1,36 @@
+Subject: EnchantItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/EnchantItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/EnchantItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/EnchantItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/EnchantItemMechanic.java
+@@ -11,7 +11,7 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.events.MythicModifiedInventoryEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.EquipSlot;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -22,6 +22,7 @@
+ import io.papermc.paper.registry.RegistryKey;
+ import java.io.File;
+ import net.kyori.adventure.key.Key;
++import org.bukkit.Bukkit;
+ import org.bukkit.enchantments.Enchantment;
+ import org.bukkit.entity.Player;
+ import org.bukkit.inventory.EquipmentSlot;
+@@ -84,7 +85,11 @@
+             Events.call(new MythicModifiedInventoryEvent(data.getCaster(), player));
+             MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "Enchantment {0} applied to {1}", enchantKey, slot.toString());
+          };
+-         Schedulers.runOnRegion(player, applyRunnable);
++         if (Bukkit.isOwnedByCurrentRegion(player)) {
++            applyRunnable.run();
++         } else {
++            player.getScheduler().run(LoaderUtils.getPlugin(), task -> applyRunnable.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       }
+    }

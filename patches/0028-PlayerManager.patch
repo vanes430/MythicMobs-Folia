@@ -1,0 +1,106 @@
+Subject: PlayerManager
+
+---
+diff --git a/io/lumine/mythic/core/players/PlayerManager.java b/io/lumine/mythic/core/players/PlayerManager.java
+--- a/io/lumine/mythic/core/players/PlayerManager.java
++++ b/io/lumine/mythic/core/players/PlayerManager.java
+@@ -7,7 +7,7 @@
+ import io.lumine.mythic.bukkit.events.MythicPlayerLoadedEvent;
+ import io.lumine.mythic.bukkit.events.MythicPlayerQuitEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.storage.players.PlayerRepository;
+ import io.lumine.mythic.bukkit.utils.storage.players.adapters.file.JsonPlayerStorageAdapter;
+ import io.lumine.mythic.core.players.factions.FactionProvider;
+@@ -16,7 +16,7 @@
+ import java.util.UUID;
+ import java.util.concurrent.atomic.AtomicBoolean;
+ import java.util.concurrent.atomic.AtomicReference;
+-import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.Player;
+ import org.bukkit.event.EventPriority;
+@@ -82,7 +82,7 @@
+                ref.set(to);
+             }
+          }).bindWith(this);
+-         Schedulers.sync().runRepeating(this::samplePlayerMovement, 0L, 1L);
++         Bukkit.getGlobalRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.samplePlayerMovement(), 1L, 1L);
+          Events.subscribe(PlayerQuitEvent.class).handler(event -> {
+             Player player = event.getPlayer();
+             UUID uuid = player.getUniqueId();
+@@ -108,22 +108,18 @@
+       });
+    }
+ 
+-   @Generated
+    public FactionProvider getFactionProvider() {
+       return this.factionProvider;
+    }
+ 
+-   @Generated
+    public PlayerLevelProvider getPlayerLevelProvider() {
+       return this.playerLevelProvider;
+    }
+ 
+-   @Generated
+    public PlayerCombatTracker getCombatTracker() {
+       return this.combatTracker;
+    }
+ 
+-   @Generated
+    public Map<UUID, PlayerManager.PlayerMovementData> getPlayerPositions() {
+       return this.playerPositions;
+    }
+@@ -133,28 +129,23 @@
+       private final Location from;
+       private final Location to;
+ 
+-      @Generated
+       public PlayerMovementData(final Location from, final Location to) {
+          this.from = from;
+          this.to = to;
+       }
+ 
+-      @Generated
+       public long getLastMovementTime() {
+          return this.lastMovementTime;
+       }
+ 
+-      @Generated
+       public Location getFrom() {
+          return this.from;
+       }
+ 
+-      @Generated
+       public Location getTo() {
+          return this.to;
+       }
+ 
+-      @Generated
+       @Override
+       public boolean equals(Object o) {
+          if (o == this) {
+@@ -178,12 +169,10 @@
+          }
+       }
+ 
+-      @Generated
+       protected boolean canEqual(Object other) {
+          return other instanceof PlayerManager.PlayerMovementData;
+       }
+ 
+-      @Generated
+       @Override
+       public int hashCode() {
+          int PRIME = 59;
+@@ -196,7 +185,6 @@
+          return result * 59 + ($to == null ? 43 : $to.hashCode());
+       }
+ 
+-      @Generated
+       @Override
+       public String toString() {
+          return "PlayerManager.PlayerMovementData(lastMovementTime=" + this.getLastMovementTime() + ", from=" + this.getFrom() + ", to=" + this.getTo() + ")";

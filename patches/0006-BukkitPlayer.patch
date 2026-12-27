@@ -1,0 +1,381 @@
+Subject: BukkitPlayer
+
+---
+diff --git a/io/lumine/mythic/bukkit/adapters/BukkitPlayer.java b/io/lumine/mythic/bukkit/adapters/BukkitPlayer.java
+--- a/io/lumine/mythic/bukkit/adapters/BukkitPlayer.java
++++ b/io/lumine/mythic/bukkit/adapters/BukkitPlayer.java
+@@ -4,10 +4,9 @@
+ import io.lumine.mythic.api.adapters.AbstractGameMode;
+ import io.lumine.mythic.api.adapters.AbstractPlayer;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import java.util.concurrent.CompletableFuture;
+ import net.kyori.adventure.audience.Audience;
+ import net.kyori.adventure.title.Title;
+ import net.kyori.adventure.title.Title.Times;
+@@ -24,7 +23,7 @@
+    }
+ 
+    private boolean offOwningRegion() {
+-      return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.getBukkitEntity());
++      return !Bukkit.isOwnedByCurrentRegion(this.getBukkitEntity());
+    }
+ 
+    @Override
+@@ -35,7 +34,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::isInCreativeMode).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isInCreativeMode());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -52,7 +61,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::isInSpectatorMode).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isInSpectatorMode());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -92,7 +111,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getExperience).join();
++            CompletableFuture<Float> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getExperience());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0F;
+          }
+@@ -104,7 +133,7 @@
+    @Override
+    public void setExperience(float exp) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setExp(exp));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setExp(exp), null);
+       } else {
+          this.getEntityAsPlayer().setExp(exp);
+       }
+@@ -153,7 +182,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getLevel).join();
++            CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getLevel());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0;
+          }
+@@ -165,7 +204,7 @@
+    @Override
+    public void setLevel(int level) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setLevel(level));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setLevel(level), null);
+       } else {
+          this.getEntityAsPlayer().setLevel(level);
+       }
+@@ -174,7 +213,7 @@
+    @Override
+    public void setHealthScale(double scale) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setHealthScale(scale));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setHealthScale(scale), null);
+       } else {
+          this.getEntityAsPlayer().setHealthScale(scale);
+       }
+@@ -183,7 +222,7 @@
+    @Override
+    public void setHealthScaled(boolean scale) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setHealthScaled(scale));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setHealthScaled(scale), null);
+       } else {
+          this.getEntityAsPlayer().setHealthScaled(scale);
+       }
+@@ -212,7 +251,7 @@
+    @Override
+    public void setAllowFlight(boolean b) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setAllowFlight(b));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setAllowFlight(b), null);
+       } else {
+          this.getEntityAsPlayer().setAllowFlight(b);
+       }
+@@ -226,7 +265,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getAllowFlight).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getAllowFlight());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -238,7 +287,7 @@
+    @Override
+    public void setFlying(boolean b) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setFlying(b));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setFlying(b), null);
+       } else {
+          this.getEntityAsPlayer().setFlying(b);
+       }
+@@ -247,7 +296,7 @@
+    @Override
+    public void setFlyingSpeed(float f) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setFlySpeed(f));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setFlySpeed(f), null);
+       } else {
+          this.getEntityAsPlayer().setFlySpeed(f);
+       }
+@@ -256,7 +305,7 @@
+    @Override
+    public void setWalkSpeed(float f) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setWalkSpeed(f));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setWalkSpeed(f), null);
+       } else {
+          this.getEntityAsPlayer().setWalkSpeed(f);
+       }
+@@ -270,7 +319,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getFoodLevel).join();
++            CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getFoodLevel());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0;
+          }
+@@ -282,7 +341,7 @@
+    @Override
+    public void setFoodLevel(int amount) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setFoodLevel(amount));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setFoodLevel(amount), null);
+       } else {
+          this.getEntityAsPlayer().setFoodLevel(amount);
+       }
+@@ -296,7 +355,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getFoodSaturation).join();
++            CompletableFuture<Float> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getFoodSaturation());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0F;
+          }
+@@ -308,7 +377,7 @@
+    @Override
+    public void setFoodSaturation(float amount) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setSaturation(amount));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setSaturation(amount), null);
+       } else {
+          this.getEntityAsPlayer().setSaturation(amount);
+       }
+@@ -322,7 +391,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getRemainingAir).join();
++            CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getRemainingAir());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0;
+          }
+@@ -334,7 +413,7 @@
+    @Override
+    public void setRemainingAir(int ticks) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setRemainingAir(ticks));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setRemainingAir(ticks), null);
+       } else {
+          this.getEntityAsPlayer().setRemainingAir(ticks);
+       }
+@@ -348,7 +427,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getMaximumAir).join();
++            CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getMaximumAir());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0;
+          }
+@@ -360,7 +449,7 @@
+    @Override
+    public void setMaximumAir(int ticks) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().setMaximumAir(ticks));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().setMaximumAir(ticks), null);
+       } else {
+          this.getEntityAsPlayer().setMaximumAir(ticks);
+       }
+@@ -369,7 +458,7 @@
+    @Override
+    public void setGameMode(AbstractGameMode mode) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.setGameMode(mode));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.setGameMode(mode), null);
+       } else {
+          switch (mode) {
+             case ADVENTURE:
+@@ -395,7 +484,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(this::getGameMode).join();
++            CompletableFuture<AbstractGameMode> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getGameMode());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return AbstractGameMode.SURVIVAL;
+          }
+@@ -417,7 +516,7 @@
+    @Override
+    public void updateInventory() {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.getEntityAsPlayer().updateInventory());
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsPlayer().updateInventory(), null);
+       } else {
+          this.getEntityAsPlayer().updateInventory();
+       }
+@@ -436,7 +535,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.getBukkitEntity()).supply(() -> this.getItemGroupCooldownPercent(namespacedKey)).join();
++            CompletableFuture<Float> resultFuture = new CompletableFuture<>();
++            if (this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getItemGroupCooldownPercent(namespacedKey));
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0F;
+          }
+@@ -453,7 +562,7 @@
+    @Override
+    public void setItemGroupCooldown(String namespacedKey, int ticks) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.setItemGroupCooldown(namespacedKey, ticks));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.setItemGroupCooldown(namespacedKey, ticks), null);
+       } else {
+          if (ticks <= 0) {
+             MythicBukkit.inst().getVolatileCodeHandler().getEntityHandler().removeItemGroupCooldown(this, namespacedKey);
+@@ -466,7 +575,7 @@
+    @Override
+    public void removeItemGroupCooldown(String namespacedKey) {
+       if (this.offOwningRegion()) {
+-         Schedulers.of(this.getBukkitEntity()).run(() -> this.removeItemGroupCooldown(namespacedKey));
++         this.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.removeItemGroupCooldown(namespacedKey), null);
+       } else {
+          MythicBukkit.inst().getVolatileCodeHandler().getEntityHandler().removeItemGroupCooldown(this, namespacedKey);
+       }

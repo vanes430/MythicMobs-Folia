@@ -1,0 +1,48 @@
+Subject: StatExecutor
+
+---
+diff --git a/io/lumine/mythic/core/skills/stats/StatExecutor.java b/io/lumine/mythic/core/skills/stats/StatExecutor.java
+--- a/io/lumine/mythic/core/skills/stats/StatExecutor.java
++++ b/io/lumine/mythic/core/skills/stats/StatExecutor.java
+@@ -10,10 +10,10 @@
+ import io.lumine.mythic.bukkit.events.MythicStatChangeEvent;
+ import io.lumine.mythic.bukkit.events.MythicStatsRegistrationEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.Property;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.NodeListProp;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.StringProp;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.core.config.Scope;
+ import io.lumine.mythic.core.constants.ConfigFileType;
+@@ -32,7 +32,6 @@
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.concurrent.ConcurrentHashMap;
+-import lombok.Generated;
+ import org.bukkit.Registry;
+ import org.bukkit.attribute.Attribute;
+ import org.bukkit.entity.Entity;
+@@ -113,7 +112,7 @@
+             if (bukkitEntity == null) {
+                attributeMappedStat.applyAttribute(entity, newValue);
+             } else {
+-               Schedulers.ensureSync(bukkitEntity, () -> attributeMappedStat.applyAttribute(entity, newValue));
++               bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> attributeMappedStat.applyAttribute(entity, newValue), null);
+             }
+          }
+       }).bindWith(this);
+@@ -237,12 +236,10 @@
+       }
+    }
+ 
+-   @Generated
+    public Map<String, StatType> getStats() {
+       return this.stats;
+    }
+ 
+-   @Generated
+    @Override
+    public Collection<StatType> getNonZeroBaseStats() {
+       return this.nonZeroBaseStats;

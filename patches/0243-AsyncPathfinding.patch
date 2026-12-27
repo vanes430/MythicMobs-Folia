@@ -1,0 +1,36 @@
+Subject: AsyncPathfinding
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncPathfinding.java b/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncPathfinding.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncPathfinding.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncPathfinding.java
+@@ -2,7 +2,6 @@
+ 
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.utils.reflection.Reflector;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.config.ConfigExecutor;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import java.lang.reflect.Field;
+@@ -78,20 +77,8 @@
+    }
+ 
+    public static void configureFromConfig() {
+-      if (ServerVersion.isFolia()) {
++      {
+          configure(false, 0);
+-      } else {
+-         ConfigExecutor config = MythicBukkit.inst().getConfiguration();
+-         if (!MythicBukkit.isVolatile()) {
+-            if (config.isAsyncPathfindingEnabled() && !premiumNotified) {
+-               premiumNotified = true;
+-               MythicLogger.log("Async pathfinding and async goal scans require Mythic Premium");
+-            }
+-
+-            configure(false, 0);
+-         } else {
+-            configure(config.isAsyncPathfindingEnabled(), config.getAsyncPathfindingThreads());
+-         }
+       }
+    }
+ 

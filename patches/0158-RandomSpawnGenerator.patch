@@ -1,0 +1,38 @@
+Subject: RandomSpawnGenerator
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/RandomSpawnGenerator.java b/io/lumine/mythic/core/spawning/random/RandomSpawnGenerator.java
+--- a/io/lumine/mythic/core/spawning/random/RandomSpawnGenerator.java
++++ b/io/lumine/mythic/core/spawning/random/RandomSpawnGenerator.java
+@@ -1,12 +1,14 @@
+ package io.lumine.mythic.core.spawning.random;
+ 
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableConsumer;
+ import io.lumine.mythic.bukkit.utils.terminable.composite.CompositeTerminable;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
++import java.util.concurrent.TimeUnit;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.jetbrains.annotations.NotNull;
+ 
+ public abstract class RandomSpawnGenerator implements Runnable, Terminable, TerminableConsumer {
+@@ -16,10 +18,10 @@
+    public RandomSpawnGenerator(RandomSpawnerManager manager) {
+       this.manager = manager;
+       this.registry = CompositeTerminable.create();
+-      if (ServerVersion.isFolia()) {
+-         Schedulers.sync().runRepeating(this, 0L, 1L).bindWith(this);
+-      } else {
+-         Schedulers.async().runRepeating(this, 0L, 1L).bindWith(this);
++      {
++         ScheduledTask scheduledTask = Bukkit.getGlobalRegionScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.run(), Math.max(1L, 0L), 1L);
++         this.bind((Terminable) () -> scheduledTask.cancel());
+       }
+    }
+ 

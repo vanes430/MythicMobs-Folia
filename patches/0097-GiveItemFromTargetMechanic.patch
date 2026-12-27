@@ -1,0 +1,32 @@
+Subject: GiveItemFromTargetMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/GiveItemFromTargetMechanic.java b/io/lumine/mythic/core/skills/mechanics/GiveItemFromTargetMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/GiveItemFromTargetMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/GiveItemFromTargetMechanic.java
+@@ -11,7 +11,7 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.bukkit.adapters.BukkitItemStack;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.Drop;
+ import io.lumine.mythic.core.drops.DropMetadataImpl;
+ import io.lumine.mythic.core.drops.DropTable;
+@@ -28,6 +28,7 @@
+ import java.util.Arrays;
+ import java.util.List;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ import org.bukkit.inventory.ItemStack;
+ 
+@@ -113,7 +114,7 @@
+                ItemStack stack = ((BukkitItemStack)((IItemDrop)drop).getDrop(new DropMetadataImpl(data.getCaster(), caster, data, null), amount))
+                   .getItemStack();
+                int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target);
+-               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
+             }
+          }
+       }

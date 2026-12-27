@@ -1,0 +1,24 @@
+Subject: CustomTargeter
+
+---
+diff --git a/io/lumine/mythic/core/skills/targeters/CustomTargeter.java b/io/lumine/mythic/core/skills/targeters/CustomTargeter.java
+--- a/io/lumine/mythic/core/skills/targeters/CustomTargeter.java
++++ b/io/lumine/mythic/core/skills/targeters/CustomTargeter.java
+@@ -5,7 +5,7 @@
+ import io.lumine.mythic.api.skills.targeters.ILocationTargeter;
+ import io.lumine.mythic.api.skills.targeters.ISkillTargeter;
+ import io.lumine.mythic.bukkit.events.MythicTargeterLoadEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillTargeter;
+@@ -24,7 +24,7 @@
+       this.config = mlc;
+       this.targeter = new TriggerTargeter(manager, mlc);
+       MythicLogger.debug(MythicLogger.DebugLevel.SKILL_CHECK, "Loading CustomTargeter with name " + targeter);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          MythicLogger.debug(MythicLogger.DebugLevel.SKILL_CHECK, "Attempting to Register CustomTargeter: " + targeter);
+          MythicTargeterLoadEvent event = new MythicTargeterLoadEvent(this, targeter, this.config);
+          Bukkit.getServer().getPluginManager().callEvent(event);

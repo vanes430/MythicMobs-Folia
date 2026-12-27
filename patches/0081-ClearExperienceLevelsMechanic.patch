@@ -1,0 +1,33 @@
+Subject: ClearExperienceLevelsMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ClearExperienceLevelsMechanic.java b/io/lumine/mythic/core/skills/mechanics/ClearExperienceLevelsMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ClearExperienceLevelsMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ClearExperienceLevelsMechanic.java
+@@ -6,11 +6,12 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ @MythicMechanic(author = "Ashijin", name = "clearexperiencelevels", aliases = "clearexplevels", description = "Clears experience levels for the target player")
+@@ -27,7 +28,11 @@
+       }
+ 
+       Player player = (Player)target.getBukkitEntity();
+-      Schedulers.runOnRegion(player, () -> player.setLevel(0));
++      if (Bukkit.isOwnedByCurrentRegion(player)) {
++         player.setLevel(0);
++      } else {
++         player.getScheduler().run(LoaderUtils.getPlugin(), task -> player.setLevel(0), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

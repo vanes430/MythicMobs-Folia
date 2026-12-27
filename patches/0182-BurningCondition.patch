@@ -1,0 +1,39 @@
+Subject: BurningCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/BurningCondition.java b/io/lumine/mythic/core/skills/conditions/all/BurningCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/BurningCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/BurningCondition.java
+@@ -1,15 +1,15 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Entity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Joshinn", name = "burning", aliases = {"isburning", "isonfire"}, description = "Whether or not the target entity is on fire.")
+ public class BurningCondition extends SkillCondition implements IEntityCondition {
+@@ -20,9 +20,10 @@
+    @Override
+    public boolean check(AbstractEntity e) {
+       Entity bukkitEntity = e.getBukkitEntity();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitEntity)) {
+-         Boolean result = Schedulers.of(bukkitEntity).supply(() -> this.checkBurning(bukkitEntity)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkBurning(bukkitEntity)), null);
++         return future.join();
+       } else {
+          return this.checkBurning(bukkitEntity);
+       }

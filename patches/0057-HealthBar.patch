@@ -1,0 +1,38 @@
+Subject: HealthBar
+
+---
+diff --git a/io/lumine/mythic/core/holograms/types/HealthBar.java b/io/lumine/mythic/core/holograms/types/HealthBar.java
+--- a/io/lumine/mythic/core/holograms/types/HealthBar.java
++++ b/io/lumine/mythic/core/holograms/types/HealthBar.java
+@@ -6,14 +6,17 @@
+ import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+ import io.lumine.mythic.bukkit.events.MythicMobDespawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.holograms.HologramExecutor;
+ import io.lumine.mythic.core.mobs.ActiveMob;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.UUID;
++import java.util.concurrent.TimeUnit;
++import org.bukkit.Bukkit;
+ import org.bukkit.ChatColor;
+ 
+ public class HealthBar implements Terminable {
+@@ -57,8 +60,10 @@
+             this.terminate();
+          }
+       }));
+-      this.components.accept(Schedulers.async().runRepeating(() -> this.check(), 1L, 10L));
+-      this.components.accept(Schedulers.async().runRepeating(() -> this.teleport(), 1L, 1L));
++      ScheduledTask checkTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.check(), 50L, 500L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> checkTask.cancel());
++      ScheduledTask teleportTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.teleport(), 50L, 50L, TimeUnit.MILLISECONDS);
++      this.components.accept(() -> teleportTask.cancel());
+    }
+ 
+    public boolean check() {

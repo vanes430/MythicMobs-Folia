@@ -1,0 +1,55 @@
+Subject: WEPasteSchematicMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/WEPasteSchematicMechanic.java b/io/lumine/mythic/core/skills/mechanics/WEPasteSchematicMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/WEPasteSchematicMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/WEPasteSchematicMechanic.java
+@@ -18,8 +18,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.serialize.Position;
+ import io.lumine.mythic.bukkit.utils.worldedit.Regions;
+ import io.lumine.mythic.core.drops.DropMetadataImpl;
+@@ -33,6 +33,7 @@
+ import java.util.Collection;
+ import java.util.Optional;
+ import java.util.concurrent.atomic.AtomicReference;
++import org.bukkit.Bukkit;
+ import org.bukkit.block.Chest;
+ import org.bukkit.inventory.ItemStack;
+ 
+@@ -101,7 +102,7 @@
+       } else {
+          AtomicReference<SkillResult> result = new AtomicReference<>(SkillResult.SUCCESS);
+          int duration = this.duration.get(data).getTicks();
+-         Schedulers.async().run(() -> {
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), asyncTask -> {
+             if (!this.schematicName.isStatic()) {
+                String schematic = this.schematicName.get(data);
+                this.schematicFile = this.getManager().getSchematic(schematic);
+@@ -143,7 +144,7 @@
+                      }
+ 
+                      if (duration > 0) {
+-                        Schedulers.sync().runLater(() -> Regions.undo(editSession), duration);
++                        Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> Regions.undo(editSession), Math.max(1L, duration));
+                      }
+                   });
+                } else {
+@@ -173,10 +174,10 @@
+                      }
+ 
+                      if (duration > 0) {
+-                        Schedulers.sync().runLater(() -> Regions.undo(editSession), duration);
++                        Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> Regions.undo(editSession), Math.max(1L, duration));
+                      }
+                   });
+-                  Schedulers.sync().runLater(() -> {
++                  Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                      for (Position pos : chests) {
+                         if (pos.toLocation().getBlock().getState() instanceof Chest chest) {
+                            this.fillChest(data, chest, dropTable);

@@ -1,0 +1,115 @@
+Subject: MobListeners
+
+---
+diff --git a/io/lumine/mythic/bukkit/listeners/MobListeners.java b/io/lumine/mythic/bukkit/listeners/MobListeners.java
+--- a/io/lumine/mythic/bukkit/listeners/MobListeners.java
++++ b/io/lumine/mythic/bukkit/listeners/MobListeners.java
+@@ -13,8 +13,8 @@
+ import io.lumine.mythic.bukkit.entities.BukkitSnowman;
+ import io.lumine.mythic.bukkit.events.MythicDamageEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.pdc.DataType;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -145,15 +145,17 @@
+                            List<Entity> passengers = event.getEntity().getPassengers();
+                            if (!passengers.isEmpty()) {
+                               MobExecutor mobExecutor = this.getPlugin().getMobManager();
+-                              Schedulers.of(entity)
+-                                 .runLater(
+-                                    () -> {
++                              entity.getScheduler()
++                                 .runDelayed(
++                                    LoaderUtils.getPlugin(),
++                                    task -> {
+                                        if (mobExecutor.isActiveMob(passengers.get(0).getUniqueId())
+                                           && !mobExecutor.isActiveMob(aEntity)
+                                           && mobExecutor.getMythicMobInstance(passengers.get(0)).getType().getPreventMounts()) {
+                                           aEntity.remove();
+                                        }
+                                     },
++                                    null,
+                                     1L
+                                  );
+                            }
+@@ -233,9 +235,10 @@
+                      if (event.getSpawnReason() == SpawnReason.CUSTOM) {
+                         if (plugin.getConfiguration().getUseCompatibilityMode()) {
+                            LivingEntity l = event.getEntity();
+-                           Schedulers.of(l)
+-                              .runLater(
+-                                 () -> {
++                           l.getScheduler()
++                              .runDelayed(
++                                 LoaderUtils.getPlugin(),
++                                 task -> {
+                                     if (!this.getPlugin().getMobManager().isActiveMob(aEntity.getUniqueId())) {
+                                        MythicLogger.debug(
+                                           MythicLogger.DebugLevel.INFO,
+@@ -249,15 +252,16 @@
+                                        }
+                                     }
+                                  },
++                                 null,
+                                  10L
+                               );
+                         } else {
+                            LivingEntity l = event.getEntity();
+-                           Schedulers.of(l).runLater(() -> {
++                           l.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                               if (!this.getPlugin().getMobManager().isActiveMob(l.getUniqueId())) {
+                                  this.getPlugin().getMobManager().setIgnoreEntity(l.getUniqueId());
+                               }
+-                           }, 20L);
++                           }, null, 20L);
+                         }
+                      }
+                   }
+@@ -383,20 +387,13 @@
+             Entity entity = event.getEntity();
+             UUID entityUuid = entity.getUniqueId();
+             if (this.getPlugin().getMobManager().getAudienceTrackedEntities().contains(entityUuid)) {
+-               if (ServerVersion.isFolia()) {
+-                  Schedulers.of(entity).runLater(() -> {
++               {
++                  entity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                      Entity current = Bukkit.getEntity(entityUuid);
+                      if (current == null || !current.isValid()) {
+                         this.getPlugin().getMobManager().unregisterAudienceTrackedEntity(entityUuid);
+                      }
+-                  }, 5L);
+-               } else {
+-                  Schedulers.sync().runLater(() -> {
+-                     Entity current = Bukkit.getEntity(entityUuid);
+-                     if (current == null || !current.isValid()) {
+-                        this.getPlugin().getMobManager().unregisterAudienceTrackedEntity(entityUuid);
+-                     }
+-                  }, 5L);
++                  }, null, 5L);
+                }
+             }
+          }).bindWith(this);
+@@ -504,7 +501,7 @@
+                   e.getPlayer().sendMessage("§cThis mob can't be renamed");
+                } else {
+                   am.setDespawnMode(DespawnMode.PERSISTENT);
+-                  Schedulers.of(l).runLater(() -> am.setDisplayName(l.getName()), 1L);
++                  l.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> am.setDisplayName(l.getName()), null, 1L);
+                }
+             }
+          }
+@@ -555,10 +552,8 @@
+             if (!am.getEntity().hasMetadata("teleporting")) {
+                if (am.getType().getPreventEndermanTeleport()) {
+                   am.getEntity().setMetadata("teleporting", true);
+-                  if (ServerVersion.isFolia()) {
++                  {
+                      e.getEntity().teleportAsync(e.getFrom());
+-                  } else {
+-                     e.getEntity().teleport(e.getFrom());
+                   }
+ 
+                   am.getEntity().removeMetadata("teleporting");

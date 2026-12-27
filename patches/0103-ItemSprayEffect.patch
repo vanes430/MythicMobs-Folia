@@ -1,0 +1,34 @@
+Subject: ItemSprayEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ItemSprayEffect.java b/io/lumine/mythic/core/skills/mechanics/ItemSprayEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/ItemSprayEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/ItemSprayEffect.java
+@@ -18,9 +18,9 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.api.volatilecode.virtual.PacketItem;
+ import io.lumine.mythic.bukkit.adapters.BukkitItemStack;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.Drop;
+ import io.lumine.mythic.core.drops.DropMetadataImpl;
+ import io.lumine.mythic.core.drops.DropTable;
+@@ -41,6 +41,7 @@
+ import java.util.Collections;
+ import java.util.List;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.inventory.ItemStack;
+ 
+ @MythicMechanic(author = "Ashijin", name = "effect:itemspray", aliases = {"itemspray", "e:itemspray"}, description = "Sprays items everywhere")
+@@ -211,7 +212,7 @@
+          }
+       }
+ 
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          for (int ix = 0; ix < items.length; ix++) {
+             items[ix].destroy();
+          }

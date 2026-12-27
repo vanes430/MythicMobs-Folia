@@ -1,0 +1,43 @@
+Subject: StructureCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/StructureCondition.java b/io/lumine/mythic/core/skills/conditions/all/StructureCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/StructureCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/StructureCondition.java
+@@ -1,19 +1,19 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import com.google.common.collect.Sets;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.adapters.AbstractStructure;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.ILocationCondition;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import java.util.Set;
++import java.util.concurrent.CompletableFuture;
+ import org.bukkit.Location;
+ 
+ @MythicCondition(author = "Ashijin", name = "structure", aliases = {}, description = "Tests if the target is within the given list of structures")
+@@ -37,9 +37,10 @@
+    @Override
+    public boolean check(AbstractLocation target) {
+       Location location = BukkitAdapter.adapt(target);
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-         Boolean result = Schedulers.of(location).supply(() -> this.checkStructures(target)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(location)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> future.complete(this.checkStructures(target)));
++         return future.join();
+       } else {
+          return this.checkStructures(target);
+       }

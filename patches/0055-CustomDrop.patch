@@ -1,0 +1,24 @@
+Subject: CustomDrop
+
+---
+diff --git a/io/lumine/mythic/core/drops/droppables/CustomDrop.java b/io/lumine/mythic/core/drops/droppables/CustomDrop.java
+--- a/io/lumine/mythic/core/drops/droppables/CustomDrop.java
++++ b/io/lumine/mythic/core/drops/droppables/CustomDrop.java
+@@ -3,7 +3,7 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.drops.IDrop;
+ import io.lumine.mythic.bukkit.events.MythicDropLoadEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.Drop;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import java.util.Optional;
+@@ -18,7 +18,7 @@
+       super(line, mlc);
+       this.dropName = drop;
+       MythicLogger.debug(MythicLogger.DebugLevel.INFO, "Loading CustomDrop with name " + drop);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          MythicLogger.debug(MythicLogger.DebugLevel.INFO, "Attempting to Register CustomDrop: " + drop);
+          MythicDropLoadEvent event = new MythicDropLoadEvent(this, this.dropName, this.getDropArgument(), mlc);
+          Bukkit.getServer().getPluginManager().callEvent(event);

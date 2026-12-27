@@ -1,0 +1,75 @@
+Subject: ParticleOrbitalEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ParticleOrbitalEffect.java b/io/lumine/mythic/core/skills/mechanics/ParticleOrbitalEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/ParticleOrbitalEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/ParticleOrbitalEffect.java
+@@ -14,16 +14,18 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillAudience;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.utils.VectorUtils;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.Collection;
+ import java.util.Optional;
++import java.util.concurrent.TimeUnit;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(
+    author = "Ashijin",
+@@ -91,14 +93,14 @@
+       private final int maxIterations;
+       private final int interval;
+       private int step = 0;
+-      private Task task;
++      private ScheduledTask task;
+ 
+       public Animator(SkillMetadata data, AbstractEntity entity) {
+          this.data = data;
+          this.entity = Optional.of(entity);
+          this.interval = Math.max(1, ParticleOrbitalEffect.this.interval.get(data, entity).getTicks());
+          this.maxIterations = ParticleOrbitalEffect.this.iterations.get(data, entity).getTicks();
+-         this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
++         this.task = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> run(), 50L, this.interval * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       public Animator(SkillMetadata data, AbstractLocation location) {
+@@ -106,7 +108,7 @@
+          this.location = Optional.of(location);
+          this.interval = Math.max(1, ParticleOrbitalEffect.this.interval.get(data).getTicks());
+          this.maxIterations = ParticleOrbitalEffect.this.iterations.get(data).getTicks();
+-         this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
++         this.task = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> run(), 50L, this.interval * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       public AbstractLocation getLocation() {
+@@ -132,7 +134,9 @@
+       @Override
+       public void run() {
+          if (this.data.getCaster() != null && this.data.getCaster().getEntity().isDead()) {
+-            this.task.terminate();
++            if (this.task != null) {
++               this.task.cancel();
++            }
+          } else {
+             float radius = ParticleOrbitalEffect.this.radius.get(this.data);
+             AbstractLocation location = this.getLocation();
+@@ -166,7 +170,9 @@
+             }
+ 
+             if (++this.iteration * this.interval >= this.maxIterations) {
+-               this.task.terminate();
++               if (this.task != null) {
++                  this.task.cancel();
++               }
+             }
+          }
+       }

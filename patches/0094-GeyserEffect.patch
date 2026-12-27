@@ -1,0 +1,62 @@
+Subject: GeyserEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/GeyserEffect.java b/io/lumine/mythic/core/skills/mechanics/GeyserEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/GeyserEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/GeyserEffect.java
+@@ -14,9 +14,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitBlock;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillAudience;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -24,7 +23,9 @@
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Collection;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ 
+ @MythicMechanic(author = "Ashijin", name = "effect:geyser", aliases = {"geyser", "e:geyser"}, description = "Creates a geyser at the target location")
+@@ -68,7 +69,7 @@
+ 
+    private class Animator implements Runnable {
+       private final SkillMetadata data;
+-      private Task task;
++      private ScheduledTask task;
+       private final int tickInterval;
+       private final int height;
+       private int tick = 0;
+@@ -81,14 +82,14 @@
+          this.height = Math.max(1, GeyserEffect.this.height.get(data));
+          this.tickInterval = Math.max(1, GeyserEffect.this.tickInterval.get(data).getTicks());
+          this.nearby = SkillAudience.getEffective(GeyserEffect.this.audience, data, data.getCaster().getEntity());
+-         this.task = Schedulers.of(BukkitAdapter.adapt(start)).runRepeating(this, 0L, this.tickInterval);
++         this.task = Bukkit.getRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), BukkitAdapter.adapt(start), task -> this.run(), Math.max(1L, 0L), this.tickInterval);
+       }
+ 
+       @Override
+       public void run() {
+          try {
+             if (this.tick > this.height * 2) {
+-               this.task.terminate();
++               this.task.cancel();
+             } else if (this.tick < this.height) {
+                AbstractLocation target = this.start.clone().add(0.0, this.tick, 0.0);
+                if (target.getBlock().isAir()) {
+@@ -103,7 +104,7 @@
+             this.tick++;
+          } catch (Exception ex) {
+             MythicLogger.handleMinorError(ex);
+-            this.task.terminate();
++            this.task.cancel();
+          }
+       }
+    }

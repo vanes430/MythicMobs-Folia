@@ -1,0 +1,49 @@
+Subject: MovingCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/MovingCondition.java b/io/lumine/mythic/core/skills/conditions/all/MovingCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/MovingCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/MovingCondition.java
+@@ -1,17 +1,17 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.players.PlayerManager;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import org.bukkit.Location;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "moving", aliases = "ismoving", description = "If the target has a velocity greater than zero")
+ public class MovingCondition extends SkillCondition implements IEntityCondition {
+@@ -40,11 +40,17 @@
+          MythicLogger.debug(
+             MythicLogger.DebugLevel.CONDITION, "Player Movement {0},{1},{2} == {3},{4},{5}", f.getX(), f.getY(), f.getZ(), t.getX(), t.getY(), t.getZ()
+          );
+-      } else if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++      } else if (!Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
+          try {
+-            isMoving = Schedulers.of(entity.getBukkitEntity())
+-               .supply(() -> getPlugin().getVolatileCodeHandler().getEntityHandler().isEntityInMotion(entity, this.exact))
+-               .join();
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  future.complete(getPlugin().getVolatileCodeHandler().getEntityHandler().isEntityInMotion(entity, this.exact));
++               } catch (Throwable ex) {
++                  future.completeExceptionally(ex);
++               }
++            }, null);
++            isMoving = future.join();
+          } catch (Exception ignored) {
+             isMoving = false;
+          }

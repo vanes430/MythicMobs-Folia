@@ -1,0 +1,45 @@
+Subject: LookingAtCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/LookingAtCondition.java b/io/lumine/mythic/core/skills/conditions/all/LookingAtCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/LookingAtCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/LookingAtCondition.java
+@@ -1,14 +1,13 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+@@ -18,6 +17,7 @@
+ import org.bukkit.entity.EntityType;
+ import org.bukkit.entity.Player;
+ import org.bukkit.util.RayTraceResult;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Seyarada", name = "lookingAt", description = "Checks if the player is looking at something")
+ public class LookingAtCondition extends SkillCondition implements IEntityCondition {
+@@ -40,9 +40,10 @@
+          return false;
+       } else {
+          Player player = BukkitAdapter.adapt(target.asPlayer());
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(player)) {
+-            Boolean result = Schedulers.of(player).supply(() -> this.checkLookingAt(player, target)).join();
+-            return result != null ? result : false;
++         if (!Bukkit.isOwnedByCurrentRegion(player)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            player.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkLookingAt(player, target)), null);
++            return future.join();
+          } else {
+             return this.checkLookingAt(player, target);
+          }

@@ -1,0 +1,35 @@
+Subject: EnderDragonSetPhaseMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/EnderDragonSetPhaseMechanic.java b/io/lumine/mythic/core/skills/mechanics/EnderDragonSetPhaseMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/EnderDragonSetPhaseMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/EnderDragonSetPhaseMechanic.java
+@@ -6,13 +6,14 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.EnderDragon;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.EnderDragon.Phase;
+@@ -41,7 +42,11 @@
+       if (!(entity instanceof EnderDragon dragon)) {
+          return SkillResult.INVALID_TARGET;
+       } else {
+-         Schedulers.runOnRegion(entity, () -> dragon.setPhase(this.phase));
++         if (Bukkit.isOwnedByCurrentRegion(entity)) {
++            dragon.setPhase(this.phase);
++         } else {
++            entity.getScheduler().run(LoaderUtils.getPlugin(), task -> dragon.setPhase(this.phase), null);
++         }
+          return SkillResult.SUCCESS;
+       }
+    }

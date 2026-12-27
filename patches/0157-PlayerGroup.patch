@@ -1,0 +1,32 @@
+Subject: PlayerGroup
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/PlayerGroup.java b/io/lumine/mythic/core/spawning/random/PlayerGroup.java
+--- a/io/lumine/mythic/core/spawning/random/PlayerGroup.java
++++ b/io/lumine/mythic/core/spawning/random/PlayerGroup.java
+@@ -7,7 +7,6 @@
+ import io.lumine.mythic.api.volatilecode.handlers.VolatileWorldHandler;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.constants.MobKeys;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+@@ -48,7 +47,7 @@
+       int chunkRadius = spawnRadiusMax / 16;
+       World bukkitWorld = BukkitAdapter.adapt(this.world);
+       VolatileWorldHandler worldHandler = this.getManager().getPlugin().getVolatileCodeHandler().getWorldHandler();
+-      boolean folia = ServerVersion.isFolia();
++      boolean folia = true;
+       int[] categoryCounts = new int[SPAWN_CATEGORIES.length];
+       LongOpenHashSet visited = this.players.size() > 1 ? new LongOpenHashSet((2 * chunkRadius + 1) * (2 * chunkRadius + 1)) : null;
+ 
+@@ -107,7 +106,7 @@
+          Location spawnLocation = new Location(location.getWorld(), nx, 0.0, nz);
+          int scx = spawnLocation.getBlockX() >> 4;
+          int scz = spawnLocation.getBlockZ() >> 4;
+-         if (!ServerVersion.isFolia() || Bukkit.isOwnedByCurrentRegion(spawnLocation.getWorld(), scx, scz)) {
++         if (Bukkit.isOwnedByCurrentRegion(spawnLocation.getWorld(), scx, scz)) {
+             if (!world.isChunkLoaded(scx, scz)) {
+                MythicLogger.debug(MythicLogger.DebugLevel.CLOCK, "! Skipping player, area chunks not loaded.");
+             } else {

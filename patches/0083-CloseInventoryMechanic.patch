@@ -1,0 +1,33 @@
+Subject: CloseInventoryMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/CloseInventoryMechanic.java b/io/lumine/mythic/core/skills/mechanics/CloseInventoryMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/CloseInventoryMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/CloseInventoryMechanic.java
+@@ -6,11 +6,12 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.Player;
+ 
+@@ -25,7 +26,11 @@
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       if (target.isPlayer()) {
+          Entity bukkitTarget = target.asPlayer().getBukkitEntity();
+-         Schedulers.runOnRegion(bukkitTarget, () -> ((Player)bukkitTarget).closeInventory());
++         if (Bukkit.isOwnedByCurrentRegion(bukkitTarget)) {
++            ((Player)bukkitTarget).closeInventory();
++         } else {
++            bukkitTarget.getScheduler().run(LoaderUtils.getPlugin(), task -> ((Player)bukkitTarget).closeInventory(), null);
++         }
+       }
+ 
+       return SkillResult.SUCCESS;

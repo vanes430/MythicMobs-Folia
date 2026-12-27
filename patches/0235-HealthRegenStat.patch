@@ -1,0 +1,38 @@
+Subject: HealthRegenStat
+
+---
+diff --git a/io/lumine/mythic/core/skills/stats/types/HealthRegenStat.java b/io/lumine/mythic/core/skills/stats/types/HealthRegenStat.java
+--- a/io/lumine/mythic/core/skills/stats/types/HealthRegenStat.java
++++ b/io/lumine/mythic/core/skills/stats/types/HealthRegenStat.java
+@@ -3,14 +3,17 @@
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.adapters.AbstractPlayer;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.Property;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.IntProp;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
++import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.core.config.Scope;
+ import io.lumine.mythic.core.players.PlayerData;
+ import io.lumine.mythic.core.skills.stats.StatExecutor;
+ import io.lumine.mythic.core.skills.stats.StatRegistry;
+ import io.lumine.mythic.core.skills.stats.StatType;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
++import org.bukkit.Bukkit;
+ 
+ public class HealthRegenStat extends StatType {
+    private static final IntProp FREQUENCY = Property.Int(Scope.STATS, "Frequency", 60);
+@@ -23,7 +26,11 @@
+    public void initialize(StatExecutor manager) {
+       super.initialize(manager);
+       int frequency = FREQUENCY.fget(this.getScope(), this);
+-      Schedulers.sync().runRepeating(this::doHealing, frequency, frequency).bindWith(this);
++      ScheduledTask healingTask = Bukkit.getGlobalRegionScheduler()
++         .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.doHealing(), Math.max(1L, frequency), Math.max(1L, frequency));
++      this.bind((Terminable) () -> {
++         healingTask.cancel();
++      });
+    }
+ 
+    @Override

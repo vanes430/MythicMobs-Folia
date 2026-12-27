@@ -1,0 +1,35 @@
+Subject: ConsumeSlotItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ConsumeSlotItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/ConsumeSlotItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ConsumeSlotItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ConsumeSlotItemMechanic.java
+@@ -11,13 +11,14 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.events.MythicModifiedInventoryEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.EquipSlot;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ @MythicMechanic(author = "Phil", name = "consumeslotitem", aliases = "consumeslot", description = "Removes an amount of the target's item in a specified slot")
+@@ -67,7 +68,11 @@
+             }
+          }
+       };
+-      Schedulers.runOnRegion(target.getBukkitEntity(), applyRunnable);
++      if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++         applyRunnable.run();
++      } else {
++         target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> applyRunnable.run(), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

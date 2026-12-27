@@ -1,0 +1,79 @@
+Subject: HasItemCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/HasItemCondition.java b/io/lumine/mythic/core/skills/conditions/all/HasItemCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/HasItemCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/HasItemCondition.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.adapters.AbstractItemMatcher;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+@@ -11,10 +12,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitItemMatcher;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedInt;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderContext;
+@@ -22,6 +21,7 @@
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import java.util.Map;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.CompletableFuture;
+ import org.bukkit.Location;
+ import org.bukkit.block.Container;
+ import org.bukkit.entity.Player;
+@@ -65,9 +65,12 @@
+       }
+ 
+       PlaceholderContext context = PlaceholderContext.builder().entity(e).build();
+-      return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(e.getBukkitEntity())
+-         ? Schedulers.of(e.getBukkitEntity()).supply(() -> this.checkPlayerInventory(e, context)).join()
+-         : this.checkPlayerInventory(e, context);
++      if (!Bukkit.isOwnedByCurrentRegion(e.getBukkitEntity())) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         e.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkPlayerInventory(e, context)), null);
++         return future.join();
++      }
++      return this.checkPlayerInventory(e, context);
+    }
+ 
+    @Override
+@@ -75,9 +78,10 @@
+       MythicLogger.debug(MythicLogger.DebugLevel.CONDITION, "Checking HASITEM Condition...");
+       Location location = BukkitAdapter.adapt(l);
+       PlaceholderContext context = PlaceholderContext.builder().location(l).build();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-         Boolean result = Schedulers.of(location).supply(() -> this.checkContainerInventory(location, context)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(location)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> future.complete(this.checkContainerInventory(location, context)));
++         return future.join();
+       } else {
+          return this.checkContainerInventory(location, context);
+       }
+@@ -97,9 +101,12 @@
+       if (data.getCaster() != null && data.getCaster().getEntity() != null && data.getCaster().getEntity().isPlayer()) {
+          AbstractEntity entity = data.getCaster().getEntity();
+          PlaceholderContext context = PlaceholderContext.builder().meta(data).entity(entity).build();
+-         return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())
+-            ? Schedulers.of(entity.getBukkitEntity()).supply(() -> this.checkPlayerInventory(entity, context)).join()
+-            : this.checkPlayerInventory(entity, context);
++         if (!Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkPlayerInventory(entity, context)), null);
++            return future.join();
++         }
++         return this.checkPlayerInventory(entity, context);
+       } else {
+          return false;
+       }

@@ -1,0 +1,58 @@
+Subject: VolatileItemHandlerImpl
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileItemHandlerImpl.java b/io/lumine/mythic/core/volatilecode/v26_1/VolatileItemHandlerImpl.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/VolatileItemHandlerImpl.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/VolatileItemHandlerImpl.java
+@@ -10,8 +10,8 @@
+ import io.lumine.mythic.api.volatilecode.VolatileCodeHandler;
+ import io.lumine.mythic.api.volatilecode.handlers.VolatileItemHandler;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.gson.GsonProvider;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.reflection.Reflector;
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderMeta;
+ import io.lumine.mythic.core.utils.jnbt.Tag;
+@@ -49,6 +49,7 @@
+ import net.minecraft.world.item.component.BlockItemStateProperties;
+ import net.minecraft.world.item.component.CustomData;
+ import net.minecraft.world.phys.Vec3;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.craftbukkit.CraftWorld;
+ import org.bukkit.craftbukkit.entity.CraftPlayer;
+@@ -200,7 +201,7 @@
+          item.getId(), item.getUUID(), location.getX(), location.getY(), location.getZ(), 0.0F, 0.0F, EntityType.ITEM, 0, Vec3.ZERO, 0.0
+       );
+       ClientboundSetEntityDataPacket data = new ClientboundSetEntityDataPacket(item.getId(), item.getEntityData().getNonDefaultValues());
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          ((CraftPlayer)player).getHandle().connection.send(spawnItem);
+          ((CraftPlayer)player).getHandle().connection.send(data);
+       });
+@@ -211,7 +212,7 @@
+    public void collectFakeItem(Player player, int id) {
+       int playerID = ((CraftPlayer)player).getHandle().getId();
+       ClientboundTakeItemEntityPacket spawnItem = new ClientboundTakeItemEntityPacket(id, playerID, 1);
+-      Schedulers.async().run(() -> ((CraftPlayer)player).getHandle().connection.send(spawnItem));
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> ((CraftPlayer)player).getHandle().connection.send(spawnItem));
+    }
+ 
+    public void updateFakeItem(Player player, int id, org.bukkit.inventory.ItemStack itemStack, AbstractLocation location) {
+@@ -220,13 +221,13 @@
+       );
+       item.absSnapTo(location.getX(), location.getY(), location.getZ(), 0.0F, 0.0F);
+       ClientboundSetEntityDataPacket data = new ClientboundSetEntityDataPacket(item.getId(), item.getEntityData().getNonDefaultValues());
+-      Schedulers.async().run(() -> ((CraftPlayer)player).getHandle().connection.send(data));
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> ((CraftPlayer)player).getHandle().connection.send(data));
+    }
+ 
+    @Override
+    public void destroyFakeItem(Player player, int id) {
+       ClientboundRemoveEntitiesPacket destroyPacket = new ClientboundRemoveEntitiesPacket(new int[]{id});
+-      Schedulers.async().run(() -> ((CraftPlayer)player).getHandle().connection.send(destroyPacket));
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> ((CraftPlayer)player).getHandle().connection.send(destroyPacket));
+    }
+ 
+    public void playTotemEffect(AbstractPlayer player, int modelId) {

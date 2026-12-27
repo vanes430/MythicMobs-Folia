@@ -1,0 +1,31 @@
+Subject: HologramMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/HologramMechanic.java b/io/lumine/mythic/core/skills/mechanics/HologramMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/HologramMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/HologramMechanic.java
+@@ -12,13 +12,14 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Joshinn", name = "hologram", aliases = {"summonhologram", "holo"}, description = "Spawns a hologram at a target location.")
+ public class HologramMechanic extends SkillMechanic implements ITargetedEntitySkill, ITargetedLocationSkill {
+@@ -52,7 +53,7 @@
+       if (h != null) {
+          if (this.stayTime != null) {
+             int stayTime = target == null ? this.stayTime.get(data).getTicks() : this.stayTime.get(data, target).getTicks();
+-            Schedulers.sync().runLater(h::terminate, stayTime);
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> h.terminate(), stayTime);
+          }
+       }
+    }

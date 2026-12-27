@@ -1,0 +1,49 @@
+Subject: MobsInChunkCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/MobsInChunkCondition.java b/io/lumine/mythic/core/skills/conditions/all/MobsInChunkCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/MobsInChunkCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/MobsInChunkCondition.java
+@@ -1,18 +1,18 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.ILocationCondition;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedDouble;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import org.bukkit.Chunk;
+ import org.bukkit.Location;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "mobsinchunk", aliases = {}, description = "Matches a range to how many mobs are in the target location's chunk")
+ public class MobsInChunkCondition extends SkillCondition implements ILocationCondition {
+@@ -27,13 +27,15 @@
+ 
+    @Override
+    public boolean check(AbstractLocation l) {
+-      if (ServerVersion.isFolia()) {
++      {
+          Location loc = BukkitAdapter.adapt(l);
+-         if (!FoliaHelper.isOwnedByCurrentRegion(loc)) {
+-            Integer count = Schedulers.of(loc).supply(() -> {
++         if (!Bukkit.isOwnedByCurrentRegion(loc)) {
++            CompletableFuture<Integer> future = new CompletableFuture<>();
++            Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), loc, task -> {
+                Chunk chunk = loc.getChunk();
+-               return chunk.getEntities().length;
+-            }).join();
++               future.complete(chunk.getEntities().length);
++            });
++            Integer count = future.join();
+             return count != null && this.amount.equals(count);
+          }
+       }

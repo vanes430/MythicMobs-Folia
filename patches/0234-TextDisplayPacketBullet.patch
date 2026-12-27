@@ -1,0 +1,73 @@
+Subject: TextDisplayPacketBullet
+
+---
+diff --git a/io/lumine/mythic/core/skills/projectiles/bullet/TextDisplayPacketBullet.java b/io/lumine/mythic/core/skills/projectiles/bullet/TextDisplayPacketBullet.java
+--- a/io/lumine/mythic/core/skills/projectiles/bullet/TextDisplayPacketBullet.java
++++ b/io/lumine/mythic/core/skills/projectiles/bullet/TextDisplayPacketBullet.java
+@@ -11,8 +11,7 @@
+ import io.lumine.mythic.api.volatilecode.virtual.PacketArmorStand;
+ import io.lumine.mythic.api.volatilecode.virtual.PacketEntityRenderer;
+ import io.lumine.mythic.api.volatilecode.virtual.PacketTextDisplay;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.tasks.TaskScheduler;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillAudience;
+@@ -23,7 +22,9 @@
+ import io.lumine.mythic.core.utils.TextOpacityFade;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import java.util.Collection;
++import java.util.concurrent.TimeUnit;
+ import net.kyori.adventure.text.Component;
++import org.bukkit.Bukkit;
+ import org.bukkit.Color;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.Display.Billboard;
+@@ -199,11 +200,11 @@
+          PacketEntityRenderer bulletRenderer = this.bullet.getRenderer();
+          bulletRenderer.spawnWithMount(seen, (PacketEntityRenderer)mountRenderer);
+          mountRenderer.addPassenger(bulletRenderer);
+-         Schedulers.async().runLater(() -> {
++         Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+             if (!this.despawned) {
+                mountRenderer.addPassenger(bulletRenderer);
+             }
+-         }, 5L);
++         }, 5L * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       @Override
+@@ -266,11 +267,18 @@
+                if (step.delayTicks() == 0) {
+                   this.applyStep(step);
+                } else {
+-                  this.casterScheduler().runLater(() -> {
++                  Runnable applyOpacityStep = () -> {
+                      if (!this.despawned && this.currentOpacity() == step.expectedOpacity()) {
+                         this.applyStep(step);
+                      }
+-                  }, step.delayTicks());
++                  };
++                  AbstractEntity caster = this.getProjectile().getData().getCaster().getEntity();
++                  Entity casterEntity = caster == null ? null : caster.getBukkitEntity();
++                  if (casterEntity != null) {
++                     casterEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> applyOpacityStep.run(), null, step.delayTicks());
++                  } else {
++                     Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> applyOpacityStep.run(), step.delayTicks());
++                  }
+                }
+             }
+          }
+@@ -286,11 +294,5 @@
+          this.bullet.setTextOpacity(step.opacity());
+          this.bullet.update();
+       }
+-
+-      private TaskScheduler casterScheduler() {
+-         AbstractEntity caster = this.getProjectile().getData().getCaster().getEntity();
+-         Entity entity = caster == null ? null : caster.getBukkitEntity();
+-         return entity == null ? Schedulers.sync() : Schedulers.of(entity);
+-      }
+    }
+ }

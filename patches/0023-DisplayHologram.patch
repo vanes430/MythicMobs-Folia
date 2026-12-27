@@ -1,0 +1,60 @@
+Subject: DisplayHologram
+
+---
+diff --git a/io/lumine/mythic/core/holograms/DisplayHologram.java b/io/lumine/mythic/core/holograms/DisplayHologram.java
+--- a/io/lumine/mythic/core/holograms/DisplayHologram.java
++++ b/io/lumine/mythic/core/holograms/DisplayHologram.java
+@@ -7,19 +7,21 @@
+ import io.lumine.mythic.api.holograms.HologramManager;
+ import io.lumine.mythic.api.holograms.IHologram;
+ import io.lumine.mythic.api.volatilecode.virtual.PacketTextDisplay;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.text.Text;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Collection;
++import java.util.concurrent.TimeUnit;
+ import java.util.function.Supplier;
+ import net.kyori.adventure.text.Component;
+ import net.kyori.adventure.text.TextComponent.Builder;
++import org.bukkit.Bukkit;
+ 
+ public class DisplayHologram implements IHologram {
+    private final HologramManager manager;
+    private final PacketTextDisplay hologramEntity;
+    private final AbstractEntity attached;
+-   private final Task renderUpdater;
++   private final ScheduledTask renderUpdater;
+ 
+    public DisplayHologram(HologramManager manager, AbstractLocation location, PacketTextDisplay.PacketTextDisplayBuilder options) {
+       this(manager, () -> location.getWorld().getPlayers(), location, options);
+@@ -36,7 +38,7 @@
+       this.hologramEntity = new PacketTextDisplay(location, options);
+       this.hologramEntity.getRenderer().spawn(audience);
+       this.attached = null;
+-      this.renderUpdater = Schedulers.async().runRepeating(task -> this.hologramEntity.getRenderer().updateRenderedPlayers(), 10L, 10L);
++      this.renderUpdater = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.hologramEntity.getRenderer().updateRenderedPlayers(), 500L, 500L, TimeUnit.MILLISECONDS);
+    }
+ 
+    public DisplayHologram(
+@@ -47,8 +49,8 @@
+       this.hologramEntity.getRenderer().spawn(audience);
+       this.attached = base;
+       this.manager.registerAttachedHologram(base.getBukkitEntity().getEntityId(), this.hologramEntity.getRenderer().getEntityId());
+-      Schedulers.async().runLater(() -> this.hologramEntity.getRenderer().mountEntity(base), 1L);
+-      this.renderUpdater = Schedulers.async().runRepeating(task -> this.hologramEntity.getRenderer().updateRenderedPlayers(), 10L, 10L);
++      Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.hologramEntity.getRenderer().mountEntity(base), 50L, TimeUnit.MILLISECONDS);
++      this.renderUpdater = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> this.hologramEntity.getRenderer().updateRenderedPlayers(), 500L, 500L, TimeUnit.MILLISECONDS);
+    }
+ 
+    @Override
+@@ -94,7 +96,7 @@
+          this.manager.unregisterAttachedHologram(this.attached.getBukkitEntity().getEntityId(), this.hologramEntity.getEntityId());
+       }
+ 
+-      this.renderUpdater.terminate();
++      this.renderUpdater.cancel();
+       this.hologramEntity.destroy();
+    }
+ }

@@ -1,0 +1,211 @@
+Subject: SkillMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/SkillMechanic.java b/io/lumine/mythic/core/skills/SkillMechanic.java
+--- a/io/lumine/mythic/core/skills/SkillMechanic.java
++++ b/io/lumine/mythic/core/skills/SkillMechanic.java
+@@ -17,12 +17,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+-import io.lumine.mythic.bukkit.utils.tasks.TaskScheduler;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.mobs.MobExecutor;
+@@ -39,6 +35,7 @@
+ import io.lumine.mythic.core.utils.MythicUtil;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+ import java.io.File;
+ import java.util.ArrayList;
+@@ -48,7 +45,7 @@
+ import java.util.Locale;
+ import java.util.Optional;
+ import java.util.concurrent.ConcurrentHashMap;
+-import lombok.Generated;
++import java.util.concurrent.atomic.AtomicReference;
+ import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+ 
+@@ -488,10 +485,10 @@
+       final int repeatInterval = this.repeatInterval.get(oData).getTicks();
+       if (repeat > 0 && repeatInterval > 0) {
+          final SkillMechanic skill = this;
+-         new Runnable() {
++         final AtomicReference<ScheduledTask> repeatTaskRef = new AtomicReference<>();
++         Runnable repeatRunnable = new Runnable() {
+             private int ticks = 0;
+             private final int repeats = repeat;
+-            private final Task task = SkillMechanic.casterScheduler(data).runRepeating(this, delay, repeatInterval);
+ 
+             @Override
+             public void run() {
+@@ -502,14 +499,27 @@
+                   meta.setVariables(IterationVariableRegistry.ofIteration(meta.getVariables(), this.ticks));
+                   skill.executeSkills(meta);
+                   if (this.ticks > this.repeats) {
+-                     this.task.terminate();
++                     ScheduledTask repeatTask = repeatTaskRef.get();
++                     if (repeatTask != null) {
++                        repeatTask.cancel();
++                     }
+                   }
+                } catch (Exception | Error ex) {
+                   ex.printStackTrace();
+-                  this.task.terminate();
++                  ScheduledTask repeatTask = repeatTaskRef.get();
++                  if (repeatTask != null) {
++                     repeatTask.cancel();
++                  }
+                }
+             }
+          };
++         AbstractEntity abstractCaster = data.getCaster().getEntity();
++         Entity casterEntity = abstractCaster == null ? null : abstractCaster.getBukkitEntity();
++         if (casterEntity != null) {
++            repeatTaskRef.set(casterEntity.getScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> repeatRunnable.run(), null, Math.max(1L, delay), Math.max(1L, repeatInterval)));
++         } else {
++            repeatTaskRef.set(Bukkit.getGlobalRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> repeatRunnable.run(), Math.max(1L, delay), Math.max(1L, repeatInterval)));
++         }
+          return true;
+       }
+ 
+@@ -531,19 +541,27 @@
+          }
+ 
+          SkillMechanic skill = this;
+-         casterScheduler(data).runLater(() -> skill.executeSkills(data), delay);
++         AbstractEntity abstractCaster = data.getCaster().getEntity();
++         Entity casterEntity = abstractCaster == null ? null : abstractCaster.getBukkitEntity();
++         if (casterEntity != null) {
++            casterEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(data), null, delay);
++         } else {
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(data), delay);
++         }
+          return true;
+       } else {
+-         List<AbstractEntity> entityTargets = (List<AbstractEntity>)(oData.getEntityTargets().isEmpty()
++         List<AbstractEntity> entityTargets = oData.getEntityTargets().isEmpty()
+             ? Collections.emptyList()
+-            : new ObjectArrayList(oData.getEntityTargets()));
+-         List<AbstractLocation> locationTargets = (List<AbstractLocation>)(oData.getLocationTargets().isEmpty()
++            : new ObjectArrayList<>(oData.getEntityTargets());
++         List<AbstractLocation> locationTargets = oData.getLocationTargets().isEmpty()
+             ? Collections.emptyList()
+-            : new ObjectArrayList(oData.getLocationTargets()));
++            : new ObjectArrayList<>(oData.getLocationTargets());
+          int intervalDelay = targetInterval < 1.0 ? 1 : (int)targetInterval;
+          int amountPerTick = targetInterval >= 1.0 ? 1 : (int)(1.0 / targetInterval);
+          int j = 1;
+          int entityCount = entityTargets.size();
++         AbstractEntity abstractCaster = data.getCaster().getEntity();
++         Entity casterEntity = abstractCaster == null ? null : abstractCaster.getBukkitEntity();
+ 
+          for (int entityIdx = 0; entityIdx < entityCount; j++) {
+             int remaining = entityCount - entityIdx;
+@@ -562,7 +580,11 @@
+             thisData.setEntityTargets(thisCastTargets);
+             thisData.getLocationTargets().clear();
+             SkillMechanic skill = this;
+-            casterScheduler(data).runLater(() -> skill.executeSkills(thisData), (long)j * intervalDelay);
++            if (casterEntity != null) {
++               casterEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(thisData), null, (long)j * intervalDelay);
++            } else {
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(thisData), (long)j * intervalDelay);
++            }
+          }
+ 
+          j = 1;
+@@ -585,7 +607,11 @@
+             thisData.setLocationTargets(thisCastTargets);
+             thisData.getEntityTargets().clear();
+             SkillMechanic skill = this;
+-            casterScheduler(data).runLater(() -> skill.executeSkills(thisData), (long)j * intervalDelay);
++            if (casterEntity != null) {
++               casterEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(thisData), null, (long)j * intervalDelay);
++            } else {
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> skill.executeSkills(thisData), (long)j * intervalDelay);
++            }
+          }
+ 
+          return true;
+@@ -774,20 +800,26 @@
+    private void runMechanic(SkillMetadata data, Runnable run) {
+       AbstractEntity abstractEntity = data.getCaster().getEntity();
+       Entity casterEntity = abstractEntity == null ? null : abstractEntity.getBukkitEntity();
+-      boolean offOwningThread = ServerVersion.isFolia() ? casterEntity == null || !FoliaHelper.isOwnedByCurrentRegion(casterEntity) : !Bukkit.isPrimaryThread();
++      boolean offOwningThread = casterEntity == null || !Bukkit.isOwnedByCurrentRegion(casterEntity);
+       if (!data.getIsAsync() && !offOwningThread || this.threadSafetyLevel != ThreadSafetyLevel.SYNC_ONLY && !this.forceSync) {
+          if ((!data.getIsAsync() || !offOwningThread) && this.threadSafetyLevel == ThreadSafetyLevel.ASYNC_ONLY) {
+-            Schedulers.async().run(bindVariables(data, run));
++            Runnable boundRun = bindVariables(data, run);
++            Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> boundRun.run());
+          } else {
+             run.run();
+          }
+       } else {
+-         (casterEntity != null ? Schedulers.of(casterEntity) : Schedulers.sync()).run(bindVariablesForLaterRun(data, run));
++         Runnable boundRun = bindVariablesForLaterRun(data, run);
++         if (casterEntity != null) {
++            casterEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> boundRun.run(), null);
++         } else {
++            Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> boundRun.run());
++         }
+       }
+    }
+ 
+    protected static Runnable bindVariablesForLaterRun(SkillMetadata data, Runnable run) {
+-      return !ServerVersion.isFolia() && Bukkit.isPrimaryThread() ? run : bindVariables(data, run);
++      return bindVariables(data, run);
+    }
+ 
+    private static Runnable bindVariables(SkillMetadata data, Runnable run) {
+@@ -802,12 +834,6 @@
+       };
+    }
+ 
+-   protected static TaskScheduler casterScheduler(SkillMetadata data) {
+-      AbstractEntity abstractEntity = data.getCaster().getEntity();
+-      Entity entity = abstractEntity == null ? null : abstractEntity.getBukkitEntity();
+-      return entity != null ? Schedulers.of(entity) : Schedulers.sync();
+-   }
+-
+    protected static void executeTargetedEntitySkill(ISkillMechanic mechanic, SkillMetadata data, boolean targetIsOrigin) {
+       ArrayList<AbstractEntity> targets = Lists.newArrayList(data.getEntityTargets());
+       targets.forEach(target -> {
+@@ -887,27 +913,22 @@
+       }
+    }
+ 
+-   @Generated
+    public MythicLineConfig getConfig() {
+       return this.config;
+    }
+ 
+-   @Generated
+    public Optional<SkillHolder> getParent() {
+       return this.parent;
+    }
+ 
+-   @Generated
+    public SkillTrigger getTrigger() {
+       return this.trigger;
+    }
+ 
+-   @Generated
+    public void setTrigger(SkillTrigger trigger) {
+       this.trigger = trigger;
+    }
+ 
+-   @Generated
+    public boolean isHasTriggerDefined() {
+       return this.hasTriggerDefined;
+    }

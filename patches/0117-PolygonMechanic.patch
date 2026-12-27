@@ -1,0 +1,57 @@
+Subject: PolygonMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/PolygonMechanic.java b/io/lumine/mythic/core/skills/mechanics/PolygonMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/PolygonMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/PolygonMechanic.java
+@@ -14,8 +14,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -29,10 +29,12 @@
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Optional;
++import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.stream.Collectors;
+ import org.apache.commons.lang3.tuple.MutableTriple;
+ import org.apache.commons.lang3.tuple.Triple;
++import org.bukkit.Bukkit;
+ import org.bukkit.util.BoundingBox;
+ 
+ @MythicMechanic(author = "Seyarada", name = "polygon", aliases = {}, description = "Creates a polygon")
+@@ -323,12 +325,21 @@
+          AtomicInteger count = new AtomicInteger();
+ 
+          for (List<AbstractLocation> partition : partitions) {
+-            Schedulers.async().runLater(() -> {
+-               for (AbstractLocation abstractLocationx : partition) {
+-                  this.executePoint(abstractLocationx, context, type);
+-                  count.getAndIncrement();
+-               }
+-            }, delay);
++            if (delay <= 0) {
++               Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), scheduledTask -> {
++                  for (AbstractLocation partitionLocation : partition) {
++                     this.executePoint(partitionLocation, context, type);
++                     count.getAndIncrement();
++                  }
++               });
++            } else {
++               Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
++                  for (AbstractLocation partitionLocation : partition) {
++                     this.executePoint(partitionLocation, context, type);
++                     count.getAndIncrement();
++                  }
++               }, delay * 50L, TimeUnit.MILLISECONDS);
++            }
+             delay++;
+          }
+       } else {

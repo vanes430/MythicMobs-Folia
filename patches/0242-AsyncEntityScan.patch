@@ -1,0 +1,22 @@
+Subject: AsyncEntityScan
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncEntityScan.java b/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncEntityScan.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncEntityScan.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/ai/pathfinding/AsyncEntityScan.java
+@@ -1,6 +1,5 @@
+ package io.lumine.mythic.core.volatilecode.v26_1.ai.pathfinding;
+ 
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.volatilecode.v26_1.VolatileWorldHandlerImpl;
+ import java.util.ArrayList;
+@@ -27,7 +26,7 @@
+    }
+ 
+    public static boolean available() {
+-      return AsyncPathfinding.enabled() && VolatileWorldHandlerImpl.hasAsyncEntityGetter() && !ServerVersion.isFolia();
++      return AsyncPathfinding.enabled() && VolatileWorldHandlerImpl.hasAsyncEntityGetter() && false;
+    }
+ 
+    static AsyncEntityScan.Job submit(Mob mob, AABB box, Predicate<LivingEntity> filter) {

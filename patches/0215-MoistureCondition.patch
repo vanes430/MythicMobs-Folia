@@ -1,0 +1,44 @@
+Subject: MoistureCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/MoistureCondition.java b/io/lumine/mythic/core/skills/conditions/all/MoistureCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/MoistureCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/MoistureCondition.java
+@@ -1,13 +1,12 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.ILocationCondition;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+@@ -15,6 +14,7 @@
+ import org.bukkit.Location;
+ import org.bukkit.block.data.BlockData;
+ import org.bukkit.block.data.type.Farmland;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(
+    author = "Joshinn",
+@@ -34,9 +34,10 @@
+    @Override
+    public boolean check(AbstractLocation l) {
+       Location location = BukkitAdapter.adapt(l);
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-         Boolean result = Schedulers.of(location).supply(() -> this.checkMoisture(l, location)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(location)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), location, task -> future.complete(this.checkMoisture(l, location)));
++         return future.join();
+       } else {
+          return this.checkMoisture(l, location);
+       }

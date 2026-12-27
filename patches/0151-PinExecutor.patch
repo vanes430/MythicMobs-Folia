@@ -1,0 +1,87 @@
+Subject: PinExecutor
+
+---
+diff --git a/io/lumine/mythic/core/skills/pins/PinExecutor.java b/io/lumine/mythic/core/skills/pins/PinExecutor.java
+--- a/io/lumine/mythic/core/skills/pins/PinExecutor.java
++++ b/io/lumine/mythic/core/skills/pins/PinExecutor.java
+@@ -12,7 +12,6 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.commands.CommandHelper;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.Property;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.ConfigurationSectionProp;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
+@@ -21,11 +20,12 @@
+ import io.lumine.mythic.bukkit.utils.particles.Particles;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.serialize.Region;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+ import io.lumine.mythic.core.config.MythicConfigImpl;
+ import io.lumine.mythic.core.config.Scope;
+ import io.lumine.mythic.core.constants.MobKeys;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.ArrayList;
+ import java.util.Collection;
+@@ -33,7 +33,8 @@
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+-import lombok.Generated;
++import java.util.concurrent.TimeUnit;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.Material;
+ import org.bukkit.enchantments.Enchantment;
+@@ -52,7 +53,7 @@
+    private final Map<String, Pin> pins = Maps.newConcurrentMap();
+    private final Map<String, PinRegion> regions = Maps.newConcurrentMap();
+    private final Map<String, List<PinRegion>> gridIndex = Maps.newConcurrentMap();
+-   private Task pinUpdateTask;
++   private ScheduledTask pinUpdateTask;
+    private final Map<AbstractLocation, PacketTextDisplay> pinHolograms = Maps.newConcurrentMap();
+    private final Collection<AbstractPlayer> playersViewingPins = Sets.newHashSet();
+    final int cellSize = 128;
+@@ -318,7 +319,7 @@
+          }
+       }
+ 
+-      this.pinUpdateTask = Schedulers.async().runRepeating(() -> {
++      this.pinUpdateTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> {
+          for (PacketTextDisplay hologram : this.pinHolograms.values()) {
+             hologram.getRenderer().updateRenderedPlayers();
+          }
+@@ -334,7 +335,7 @@
+                }
+             }
+          }
+-      }, 20L, 20L);
++      }, Math.max(1L, 20L) * 50L, 20L * 50L, TimeUnit.MILLISECONDS);
+    }
+ 
+    public void createPinHologram(Pin pin, AbstractLocation location) {
+@@ -355,7 +356,7 @@
+       }
+ 
+       if (this.pinUpdateTask != null) {
+-         this.pinUpdateTask.terminate();
++         this.pinUpdateTask.cancel();
+       }
+ 
+       this.pinHolograms.clear();
+@@ -424,12 +425,10 @@
+       return result;
+    }
+ 
+-   @Generated
+    public Map<String, Pin> getPins() {
+       return this.pins;
+    }
+ 
+-   @Generated
+    public Map<String, PinRegion> getRegions() {
+       return this.regions;
+    }

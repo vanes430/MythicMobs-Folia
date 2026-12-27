@@ -1,0 +1,47 @@
+Subject: ClusterGenerator
+
+---
+diff --git a/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java b/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
+--- a/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
++++ b/io/lumine/mythic/core/spawning/random/generators/ClusterGenerator.java
+@@ -5,10 +5,10 @@
+ import io.lumine.mythic.api.adapters.AbstractWorld;
+ import io.lumine.mythic.api.spawning.MythicSpawnState;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.Cluster;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.DBSCANClusterer;
+-import io.lumine.mythic.bukkit.utils.lib.math3.ml.clustering.DoublePoint;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
++import org.apache.commons.math3.ml.clustering.Cluster;
++import org.apache.commons.math3.ml.clustering.DBSCANClusterer;
++import org.apache.commons.math3.ml.clustering.DoublePoint;
+ import io.lumine.mythic.core.spawning.random.PlayerGroup;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnGenerator;
+ import io.lumine.mythic.core.spawning.random.RandomSpawnPoint;
+@@ -23,6 +23,7 @@
+ import java.util.Set;
+ import java.util.UUID;
+ import java.util.concurrent.ConcurrentHashMap;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.SpawnCategory;
+ 
+@@ -58,7 +59,7 @@
+                      UUID anchorId = anchorPlayer.getUniqueId();
+                      if (this.inFlightGroups.add(anchorId)) {
+                         Location anchor = BukkitAdapter.adapt(anchorPlayer.getLocation());
+-                        Schedulers.of(anchor).run(() -> {
++                        Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), anchor, () -> {
+                            try {
+                               this.evaluateGroup(playerGroup, spawnState, limitMultiplier, groupMultiplier);
+                            } catch (Exception ex) {
+@@ -119,7 +120,7 @@
+                         }
+                      }
+ 
+-                     Schedulers.of(BukkitAdapter.adapt(spawnLocation.getLocation())).run(() -> spawner.spawn(spawnLocation));
++                     Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), BukkitAdapter.adapt(spawnLocation.getLocation()), () -> spawner.spawn(spawnLocation));
+                      break;
+                   }
+                }

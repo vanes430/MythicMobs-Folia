@@ -1,0 +1,43 @@
+Subject: Metadata
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/metadata/Metadata.java b/io/lumine/mythic/bukkit/utils/metadata/Metadata.java
+--- a/io/lumine/mythic/bukkit/utils/metadata/Metadata.java
++++ b/io/lumine/mythic/bukkit/utils/metadata/Metadata.java
+@@ -8,10 +8,11 @@
+ import com.google.common.collect.ImmutableMap.Builder;
+ import io.lumine.mythic.bukkit.utils.Events;
+ import io.lumine.mythic.bukkit.utils.Players;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import java.util.Map;
+ import java.util.UUID;
+ import java.util.concurrent.ThreadLocalRandom;
++import java.util.concurrent.TimeUnit;
+ import org.bukkit.Bukkit;
+ import org.bukkit.World;
+ import org.bukkit.entity.Entity;
+@@ -35,11 +36,18 @@
+                map.clear();
+             }
+          });
+-         Schedulers.async().runRepeating(() -> {
+-            players.asMap().values().removeIf(MetadataMap::isEmpty);
+-            entities.asMap().values().removeIf(MetadataMap::isEmpty);
+-            worlds.asMap().values().removeIf(MetadataMap::isEmpty);
+-         }, 1200L + ThreadLocalRandom.current().nextInt(20), 1200L);
++         Bukkit.getAsyncScheduler()
++            .runAtFixedRate(
++               LoaderUtils.getPlugin(),
++               task -> {
++                  players.asMap().values().removeIf(MetadataMap::isEmpty);
++                  entities.asMap().values().removeIf(MetadataMap::isEmpty);
++                  worlds.asMap().values().removeIf(MetadataMap::isEmpty);
++               },
++               Math.max(1L, 1200L + ThreadLocalRandom.current().nextInt(20)) * 50L,
++               1200L * 50L,
++               TimeUnit.MILLISECONDS
++            );
+       }
+    }
+ 

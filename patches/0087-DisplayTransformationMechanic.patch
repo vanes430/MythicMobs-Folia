@@ -1,0 +1,36 @@
+Subject: DisplayTransformationMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/DisplayTransformationMechanic.java b/io/lumine/mythic/core/skills/mechanics/DisplayTransformationMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/DisplayTransformationMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/DisplayTransformationMechanic.java
+@@ -7,7 +7,7 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -15,6 +15,7 @@
+ import java.io.File;
+ import java.util.Arrays;
+ import java.util.List;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Display;
+ import org.bukkit.util.Transformation;
+ import org.joml.Quaternionf;
+@@ -212,7 +213,11 @@
+          display.setInterpolationDelay(display.getInterpolationDelay());
+          display.setTransformation(transformation);
+       };
+-      Schedulers.runOnRegion(display, applyRunnable);
++      if (Bukkit.isOwnedByCurrentRegion(display)) {
++         applyRunnable.run();
++      } else {
++         display.getScheduler().run(LoaderUtils.getPlugin(), task -> applyRunnable.run(), null);
++      }
+    }
+ 
+    public enum Action {

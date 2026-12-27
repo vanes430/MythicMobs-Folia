@@ -1,0 +1,36 @@
+Subject: MythicHealMechanicEvent
+
+---
+diff --git a/io/lumine/mythic/bukkit/events/MythicHealMechanicEvent.java b/io/lumine/mythic/bukkit/events/MythicHealMechanicEvent.java
+--- a/io/lumine/mythic/bukkit/events/MythicHealMechanicEvent.java
++++ b/io/lumine/mythic/bukkit/events/MythicHealMechanicEvent.java
+@@ -1,10 +1,9 @@
+ package io.lumine.mythic.bukkit.events;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.heal.HealMetadata;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import lombok.Generated;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.event.Cancellable;
+@@ -63,7 +62,7 @@
+    public static MythicHealMechanicEvent call(@NotNull SkillMetadata metadata, @NotNull HealMetadata healMeta) {
+       MythicHealMechanicEvent mythicEvent = new MythicHealMechanicEvent(metadata, healMeta);
+       Entity targetEntity = healMeta.getTarget().getBukkitEntity();
+-      if (ServerVersion.isFolia() && FoliaHelper.isOwnedByCurrentRegion(targetEntity)) {
++      if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
+          Events.call(mythicEvent);
+       } else {
+          Events.callSyncAndJoin(targetEntity, mythicEvent);
+@@ -74,7 +73,7 @@
+       }
+ 
+       EntityRegainHealthEvent bukkitEvent = new EntityRegainHealthEvent(targetEntity, mythicEvent.getFinalAmount(), RegainReason.CUSTOM);
+-      if (ServerVersion.isFolia() && FoliaHelper.isOwnedByCurrentRegion(targetEntity)) {
++      if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
+          Events.call(bukkitEvent);
+       } else {
+          Events.callSyncAndJoin(targetEntity, bukkitEvent);

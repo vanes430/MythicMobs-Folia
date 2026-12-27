@@ -1,0 +1,24 @@
+Subject: CustomMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/CustomMechanic.java b/io/lumine/mythic/core/skills/mechanics/CustomMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/CustomMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/CustomMechanic.java
+@@ -3,7 +3,7 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.ISkillMechanic;
+ import io.lumine.mythic.bukkit.events.MythicMechanicLoadEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+@@ -29,7 +29,7 @@
+       }
+ 
+       if (!this.loaded) {
+-         Schedulers.sync().runLater(() -> this.tryLoad(true), 1L);
++         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.tryLoad(true), 1L);
+       }
+    }
+ 

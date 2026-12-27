@@ -1,0 +1,74 @@
+Subject: ShootShulkerMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ShootShulkerMechanic.java b/io/lumine/mythic/core/skills/mechanics/ShootShulkerMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ShootShulkerMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ShootShulkerMechanic.java
+@@ -17,8 +17,8 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.compatibility.CompatibilityManager;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+ import io.lumine.mythic.core.logging.MythicLogger;
+@@ -28,11 +28,13 @@
+ import io.lumine.mythic.core.skills.SkillTriggers;
+ import io.lumine.mythic.core.utils.MythicUtil;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.HashSet;
+ import java.util.Optional;
++import java.util.concurrent.TimeUnit;
+ import lombok.Generated;
+-import me.libraryaddict.disguise.DisguiseAPI;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.entity.Projectile;
+@@ -126,15 +128,6 @@
+       }
+ 
+       AbstractEntity projectile = SkillAdapter.get().shootShulkerBullet(caster, target, origin, this);
+-      if (this.disguise.isPresent()) {
+-         this.getPlugin().getCompatibility();
+-         if (CompatibilityManager.LibsDisguises.enabled) {
+-            Entity var10000 = BukkitAdapter.adapt(projectile);
+-            this.getPlugin().getCompatibility();
+-            DisguiseAPI.disguiseEntity(var10000, CompatibilityManager.LibsDisguises.getParsedDisguise(this.disguise.get()));
+-         }
+-      }
+-
+       new ShootShulkerMechanic.ProjectileTracker(data, projectile, power);
+       return SkillResult.SUCCESS;
+    }
+@@ -157,6 +150,7 @@
+       private boolean hasEnded = false;
+       private final int tickInterval;
+       private float power;
++      private ScheduledTask tickTask;
+ 
+       public ProjectileTracker(SkillMetadata caster, AbstractEntity projectile, float power) {
+          this.caster = caster.getCaster();
+@@ -173,7 +167,7 @@
+                   .filter(event -> event.getDamager().getUniqueId().equals(projectile.getUniqueId()))
+                   .handler(this::doHitSkill)
+             );
+-         this.registry.accept(Schedulers.async().runRepeating(this, 0L, this.tickInterval));
++         this.tickTask = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> run(), 50L, this.tickInterval * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       @Override
+@@ -232,6 +226,9 @@
+ 
+       @Override
+       public void close() {
++         if (this.tickTask != null) {
++            this.tickTask.cancel();
++         }
+          this.registry.terminate();
+       }
+    }

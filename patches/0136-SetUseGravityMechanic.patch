@@ -1,0 +1,34 @@
+Subject: SetUseGravityMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetUseGravityMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetUseGravityMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetUseGravityMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetUseGravityMechanic.java
+@@ -1,14 +1,13 @@
+ package io.lumine.mythic.core.skills.mechanics;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.ITargetedEntitySkill;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -33,8 +32,8 @@
+             LivingEntity e = (LivingEntity)BukkitAdapter.adapt(target);
+             e.setGravity(this.b);
+          };
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(target.getBukkitEntity())) {
+-            Schedulers.of(target.getBukkitEntity()).run(gravityRunnable);
++         if (!Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> gravityRunnable.run(), null);
+          } else {
+             gravityRunnable.run();
+          }

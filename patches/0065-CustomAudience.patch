@@ -1,0 +1,24 @@
+Subject: CustomAudience
+
+---
+diff --git a/io/lumine/mythic/core/skills/audience/CustomAudience.java b/io/lumine/mythic/core/skills/audience/CustomAudience.java
+--- a/io/lumine/mythic/core/skills/audience/CustomAudience.java
++++ b/io/lumine/mythic/core/skills/audience/CustomAudience.java
+@@ -6,7 +6,7 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.bukkit.events.MythicAudienceLoadEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillAudience;
+ import java.util.Collection;
+@@ -46,7 +46,7 @@
+       }
+ 
+       if (!Bukkit.isPrimaryThread()) {
+-         Schedulers.sync().run(this::resolve);
++         Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), this::resolve);
+          return null;
+       }
+ 

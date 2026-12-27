@@ -1,0 +1,42 @@
+Subject: ProjectileReboundAuraComponent
+
+---
+diff --git a/io/lumine/mythic/core/skills/auras/components/ProjectileReboundAuraComponent.java b/io/lumine/mythic/core/skills/auras/components/ProjectileReboundAuraComponent.java
+--- a/io/lumine/mythic/core/skills/auras/components/ProjectileReboundAuraComponent.java
++++ b/io/lumine/mythic/core/skills/auras/components/ProjectileReboundAuraComponent.java
+@@ -12,8 +12,7 @@
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+ import io.lumine.mythic.bukkit.events.MythicProjectileHitEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.constants.MobKeys;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+@@ -25,6 +24,7 @@
+ import java.util.Optional;
+ import java.util.UUID;
+ import java.util.function.Consumer;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.AbstractArrow;
+ import org.bukkit.entity.Entity;
+@@ -269,15 +269,13 @@
+       if (pushDistance > 0.0 && bukkitVelocity.lengthSquared() > 0.0) {
+          Vector push = bukkitVelocity.clone().normalize().multiply(pushDistance);
+          Location newLocation = projectile.getLocation().add(push);
+-         if (ServerVersion.isFolia()) {
++         {
+             projectile.teleportAsync(newLocation);
+-         } else {
+-            projectile.teleport(newLocation);
+          }
+       }
+ 
+       projectile.setVelocity(bukkitVelocity);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          if (projectile.isValid()) {
+             projectile.setVelocity(bukkitVelocity);
+          }

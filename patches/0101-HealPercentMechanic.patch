@@ -1,0 +1,43 @@
+Subject: HealPercentMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/HealPercentMechanic.java b/io/lumine/mythic/core/skills/mechanics/HealPercentMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/HealPercentMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/HealPercentMechanic.java
+@@ -10,7 +10,7 @@
+ import io.lumine.mythic.api.skills.heal.HealMetadata;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDouble;
+ import io.lumine.mythic.bukkit.events.MythicHealMechanicEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -18,6 +18,7 @@
+ import java.io.File;
+ import java.util.Collection;
+ import java.util.Collections;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Damageable;
+ 
+ @MythicMechanic(
+@@ -79,12 +80,17 @@
+             if (this.overheal) {
+                double max = target.getMaxHealth() * this.maxOverheal.get(data, target);
+                double diff = health - target.getMaxHealth();
+-               Schedulers.runOnRegion(target.getBukkitEntity(), () -> {
++               Runnable applyAbsorb = () -> {
+                   double absorb = damageable.getAbsorptionAmount() + diff;
+                   if (absorb < max) {
+                      damageable.setAbsorptionAmount(absorb);
+                   }
+-               });
++               };
++               if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++                  applyAbsorb.run();
++               } else {
++                  target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> applyAbsorb.run(), null);
++               }
+             }
+ 
+             target.setHealth(target.getMaxHealth());

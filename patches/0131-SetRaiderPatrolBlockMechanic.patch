@@ -1,0 +1,34 @@
+Subject: SetRaiderPatrolBlockMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetRaiderPatrolBlockMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetRaiderPatrolBlockMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetRaiderPatrolBlockMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetRaiderPatrolBlockMechanic.java
+@@ -7,12 +7,13 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.skills.SkillTargeter;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.block.Block;
+ import org.bukkit.entity.Raider;
+ 
+@@ -37,7 +38,11 @@
+       if (target.isLiving() && target.getBukkitEntity() instanceof Raider raider) {
+          AbstractLocation block = this.getManager().getLocationTarget(this.targeter, data);
+          Block patrolBlock = BukkitAdapter.adapt(block).getBlock();
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> raider.setPatrolTarget(patrolBlock));
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            raider.setPatrolTarget(patrolBlock);
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> raider.setPatrolTarget(patrolBlock), null);
++         }
+       }
+ 
+       return SkillResult.SUCCESS;

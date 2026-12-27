@@ -1,0 +1,41 @@
+Subject: OnDamagedMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/OnDamagedMechanic.java b/io/lumine/mythic/core/skills/mechanics/OnDamagedMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/OnDamagedMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/OnDamagedMechanic.java
+@@ -17,8 +17,7 @@
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+ import io.lumine.mythic.bukkit.events.MythicProjectileHitEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -31,6 +30,7 @@
+ import java.util.Map;
+ import java.util.Optional;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.entity.Projectile;
+@@ -391,14 +391,12 @@
+                   velocity.setY(velocity.getY() * -1.0);
+                   Location location = proj.getLocation();
+                   location.add(velocity.getX(), velocity.getY(), velocity.getZ());
+-                  if (ServerVersion.isFolia()) {
++                  {
+                      proj.teleportAsync(location);
+-                  } else {
+-                     proj.teleport(location);
+                   }
+ 
+                   proj.setVelocity(velocity);
+-                  Schedulers.sync().runLater(() -> proj.setVelocity(velocity), 1L);
++                  Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> proj.setVelocity(velocity), 1L);
+                })
+             );
+             this.registerAuraComponent(

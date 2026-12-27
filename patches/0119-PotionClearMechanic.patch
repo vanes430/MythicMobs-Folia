@@ -1,0 +1,68 @@
+Subject: PotionClearMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/PotionClearMechanic.java b/io/lumine/mythic/core/skills/mechanics/PotionClearMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/PotionClearMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/PotionClearMechanic.java
+@@ -7,13 +7,14 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
+ import java.util.ArrayList;
+ import java.util.List;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.LivingEntity;
+ import org.bukkit.potion.PotionEffect;
+ import org.bukkit.potion.PotionEffectType;
+@@ -42,11 +43,17 @@
+       String types = this.types == null ? "" : this.types.get(data, target);
+       LivingEntity bukkitEntity = (LivingEntity)target.getBukkitEntity();
+       if (types.isEmpty()) {
+-         Schedulers.runOnRegion(bukkitEntity, () -> {
++         if (Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
+             for (PotionEffect pe : bukkitEntity.getActivePotionEffects()) {
+                bukkitEntity.removePotionEffect(pe.getType());
+             }
+-         });
++         } else {
++            bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> {
++               for (PotionEffect pe : bukkitEntity.getActivePotionEffects()) {
++                  bukkitEntity.removePotionEffect(pe.getType());
++               }
++            }, null);
++         }
+       } else if (types.contains(",")) {
+          List<PotionEffectType> toRemove = new ArrayList<>();
+ 
+@@ -62,7 +69,11 @@
+             }
+          }
+ 
+-         Schedulers.runOnRegion(bukkitEntity, () -> toRemove.forEach(bukkitEntity::removePotionEffect));
++         if (Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++            toRemove.forEach(bukkitEntity::removePotionEffect);
++         } else {
++            bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> toRemove.forEach(bukkitEntity::removePotionEffect), null);
++         }
+       } else {
+          try {
+             PotionEffectType potionType = PotionEffectType.getByName(types);
+@@ -70,7 +81,11 @@
+                return SkillResult.INVALID_CONFIG;
+             }
+ 
+-            Schedulers.runOnRegion(bukkitEntity, () -> bukkitEntity.removePotionEffect(potionType));
++            if (Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++               bukkitEntity.removePotionEffect(potionType);
++            } else {
++               bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> bukkitEntity.removePotionEffect(potionType), null);
++            }
+          } catch (Throwable var11) {
+          }
+       }

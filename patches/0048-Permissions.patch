@@ -1,0 +1,38 @@
+Subject: Permissions
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/permissions/Permissions.java b/io/lumine/mythic/bukkit/utils/permissions/Permissions.java
+--- a/io/lumine/mythic/bukkit/utils/permissions/Permissions.java
++++ b/io/lumine/mythic/bukkit/utils/permissions/Permissions.java
+@@ -1,11 +1,12 @@
+ package io.lumine.mythic.bukkit.utils.permissions;
+ 
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import net.luckperms.api.LuckPerms;
+ import net.luckperms.api.LuckPermsProvider;
+ import net.luckperms.api.model.user.User;
+ import net.luckperms.api.node.Node;
+ import net.luckperms.api.node.types.PermissionNode;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ public final class Permissions {
+@@ -38,7 +39,7 @@
+    }
+ 
+    public void addTransient(Player player, Node node) {
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          User user = getLuckPerms().getUserManager().getUser(player.getUniqueId());
+          user.transientData().add(node);
+       });
+@@ -50,7 +51,7 @@
+ 
+    public void removeTransient(Player player, Node node) {
+       LuckPerms lp = LuckPermsProvider.get();
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          User user = lp.getUserManager().getUser(player.getUniqueId());
+          user.transientData().remove(node);
+       });

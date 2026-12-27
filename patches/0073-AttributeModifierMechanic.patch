@@ -1,0 +1,69 @@
+Subject: AttributeModifierMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/AttributeModifierMechanic.java b/io/lumine/mythic/core/skills/mechanics/AttributeModifierMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/AttributeModifierMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/AttributeModifierMechanic.java
+@@ -11,14 +11,15 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.adapters.BukkitAttribute;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.attribute.Attributable;
+ import org.bukkit.attribute.Attribute;
+ import org.bukkit.attribute.AttributeModifier;
+@@ -62,10 +63,19 @@
+          AttributeModifier var6 = new AttributeModifier(this.name.get(data), this.amount.get(data), this.operation);
+          int duration = this.duration.get(data).getTicks();
+          Entity casterEntity = data.getCaster().getEntity().getBukkitEntity();
+-         Schedulers.runOnRegion(casterEntity, () -> entity.getAttribute(this.attribute).addModifier(var6));
++         if (Bukkit.isOwnedByCurrentRegion(casterEntity)) {
++            entity.getAttribute(this.attribute).addModifier(var6);
++         } else {
++            casterEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> entity.getAttribute(this.attribute).addModifier(var6), null);
++         }
+          if (duration > 0) {
+-            Schedulers.of(casterEntity)
+-               .runLater(() -> Schedulers.runOnRegion(casterEntity, () -> entity.getAttribute(this.attribute).removeModifier(var6)), duration);
++            casterEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
++               if (Bukkit.isOwnedByCurrentRegion(casterEntity)) {
++                  entity.getAttribute(this.attribute).removeModifier(var6);
++               } else {
++                  casterEntity.getScheduler().run(LoaderUtils.getPlugin(), innerTask -> entity.getAttribute(this.attribute).removeModifier(var6), null);
++               }
++            }, null, duration);
+          }
+ 
+          return SkillResult.SUCCESS;
+@@ -80,10 +90,19 @@
+          AttributeModifier var7 = new AttributeModifier(this.name.get(data, target), this.amount.get(data, target), this.operation);
+          int duration = this.duration.get(data, target).getTicks();
+          Entity targetEntity = target.getBukkitEntity();
+-         Schedulers.runOnRegion(targetEntity, () -> entity.getAttribute(this.attribute).addModifier(var7));
++         if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
++            entity.getAttribute(this.attribute).addModifier(var7);
++         } else {
++            targetEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> entity.getAttribute(this.attribute).addModifier(var7), null);
++         }
+          if (duration > 0) {
+-            Schedulers.of(data.getCaster().getEntity().getBukkitEntity())
+-               .runLater(() -> Schedulers.runOnRegion(targetEntity, () -> entity.getAttribute(this.attribute).removeModifier(var7)), duration);
++            data.getCaster().getEntity().getBukkitEntity().getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
++               if (Bukkit.isOwnedByCurrentRegion(targetEntity)) {
++                  entity.getAttribute(this.attribute).removeModifier(var7);
++               } else {
++                  targetEntity.getScheduler().run(LoaderUtils.getPlugin(), innerTask -> entity.getAttribute(this.attribute).removeModifier(var7), null);
++               }
++            }, null, duration);
+          }
+ 
+          return SkillResult.SUCCESS;

@@ -1,0 +1,46 @@
+Subject: BukkitBootstrap
+
+---
+diff --git a/io/lumine/mythic/bukkit/BukkitBootstrap.java b/io/lumine/mythic/bukkit/BukkitBootstrap.java
+--- a/io/lumine/mythic/bukkit/BukkitBootstrap.java
++++ b/io/lumine/mythic/bukkit/BukkitBootstrap.java
+@@ -46,7 +46,7 @@
+ import io.lumine.mythic.bukkit.listeners.EggListeners;
+ import io.lumine.mythic.bukkit.listeners.MobListeners;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -130,7 +130,7 @@
+             }
+          });
+       } else {
+-         Schedulers.sync().runLater(this::initializeMagicEntityValues, 1L);
++         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.initializeMagicEntityValues(), 1L);
+       }
+    }
+ 
+@@ -159,7 +159,7 @@
+ 
+    @Override
+    public void dispatchCommand(String command) {
+-      Schedulers.ensureSync(() -> Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), command));
++      Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), command));
+    }
+ 
+    @Override
+@@ -455,10 +455,10 @@
+ 
+    @Override
+    public void handleMobDespawnEvent(ActiveMob mob) {
+-      Schedulers.of(mob.getEntity().getBukkitEntity()).run(() -> {
++      mob.getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
+          MythicMobDespawnEvent mythicDespawnEvent = new MythicMobDespawnEvent(mob);
+          Events.call(mythicDespawnEvent);
+-      });
++      }, null);
+    }
+ 
+    @Override

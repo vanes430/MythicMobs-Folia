@@ -1,0 +1,105 @@
+Subject: DropExecutor
+
+---
+diff --git a/io/lumine/mythic/core/drops/DropExecutor.java b/io/lumine/mythic/core/drops/DropExecutor.java
+--- a/io/lumine/mythic/core/drops/DropExecutor.java
++++ b/io/lumine/mythic/core/drops/DropExecutor.java
+@@ -18,8 +18,8 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitParticle;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.serialize.Chroma;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+@@ -65,6 +65,8 @@
+ import java.util.Map.Entry;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.ThreadLocalRandom;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ import lombok.Generated;
+@@ -399,7 +401,7 @@
+                   PacketTextDisplay packetTextDisplay = PacketTextDisplay.create().textComponent(parsed).cullingDistance(256).build(am.getLocation());
+                   if (Bukkit.getPlayer(aKiller.getUniqueId()) != null && Bukkit.getPlayer(aKiller.getUniqueId()).isOnline()) {
+                      packetTextDisplay.getRenderer().spawn(aKiller.asPlayer());
+-                     Schedulers.async().runLater(packetTextDisplay::destroy, am.getType().getHologramLeaderboardTimeout().intValue());
++                     Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), task -> packetTextDisplay.destroy(), am.getType().getHologramLeaderboardTimeout().intValue() * 50L, TimeUnit.MILLISECONDS);
+                   }
+                }
+             } else {
+@@ -420,7 +422,7 @@
+                      Player mobDamager = Bukkit.getPlayer(killerUUID);
+                      if (mobDamager != null && mobDamager.isOnline()) {
+                         packetTextDisplay.getRenderer().spawn(BukkitAdapter.adapt(mobDamager));
+-                        Schedulers.async().runLater(packetTextDisplay::destroy, am.getType().getHologramLeaderboardTimeout().intValue());
++                        Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), task -> packetTextDisplay.destroy(), am.getType().getHologramLeaderboardTimeout().intValue() * 50L, TimeUnit.MILLISECONDS);
+                      }
+                   }
+                }
+@@ -503,10 +505,8 @@
+                                  glowManager.setGlowing(BukkitAdapter.adapt(item), true, this.getPlugin().getBootstrap().getOnlinePlayers());
+                               }
+                            };
+-                           if (ServerVersion.isFolia()) {
+-                              Schedulers.of(item).runLater(glowRunnable, 1L);
+-                           } else {
+-                              Schedulers.sync().runLater(glowRunnable, 1L);
++                           {
++                              item.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> glowRunnable.run(), null, Math.max(1L, 1L));
+                            }
+                         }
+ 
+@@ -539,25 +539,28 @@
+ 
+                            packetItemDisplay.getRenderer().mountEntity(BukkitAdapter.adapt(item));
+                            this.itemVfxBeams.put(item.getUniqueId(), packetItemDisplay);
+-                           Schedulers.async().runRepeating(task -> {
+-                              if (!item.isDead() && task.getTimesRan() <= 10000) {
++                           AtomicInteger vfxRuns = new AtomicInteger(0);
++                           Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> {
++                              if (!item.isDead() && vfxRuns.get() <= 10000) {
+                                  packetItemDisplay.getRenderer().updateRenderedPlayers();
+                                  packetItemDisplay.getRenderer().mountEntity(BukkitAdapter.adapt(item));
+                                  packetItemDisplay.getRenderer().update();
++                                 vfxRuns.incrementAndGet();
+                               } else {
+                                  if (this.itemVfxBeams.containsKey(item.getUniqueId())) {
+                                     this.itemVfxBeams.get(item.getUniqueId()).destroy();
+                                     this.itemVfxBeams.remove(item.getUniqueId());
+                                  }
+ 
+-                                 task.terminate();
++                                 task.cancel();
+                               }
+-                           }, 1L, 1L);
++                           }, 50L, 50L, TimeUnit.MILLISECONDS);
+                         }
+ 
+                         if (itemDrop.getItemBeamEnabled().orElse(am.getType().getDropsHaveBeamByDefault())) {
+-                           Schedulers.async().runRepeating(task -> {
+-                              if (!item.isDead() && task.getTimesRan() <= 1000) {
++                           AtomicInteger beamRuns = new AtomicInteger(0);
++                           Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> {
++                              if (!item.isDead() && beamRuns.get() <= 1000) {
+                                  Color color;
+                                  if (itemDrop.getItemBeam() != null) {
+                                     color = itemDrop.getItemBeam().toBukkitColor();
+@@ -574,10 +577,11 @@
+                                        }
+                                     }
+                                  }
++                                 beamRuns.incrementAndGet();
+                               } else {
+-                                 task.terminate();
++                                 task.cancel();
+                               }
+-                           }, 2L, 2L);
++                           }, 100L, 100L, TimeUnit.MILLISECONDS);
+                         }
+ 
+                         if (itemDrop.getHologramNameEnabled().orElse(am.getType().getDropsShowNameByDefault())) {

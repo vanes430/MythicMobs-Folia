@@ -1,0 +1,38 @@
+Subject: SetInteractionSizeMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetInteractionSizeMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetInteractionSizeMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetInteractionSizeMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetInteractionSizeMechanic.java
+@@ -8,12 +8,13 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Interaction;
+ 
+ @MythicMechanic(name = "setInteractionSize", aliases = "interactionSize", description = "Sets the interaction hitbox size")
+@@ -52,9 +53,14 @@
+    protected void setSize(Interaction interaction, SkillMetadata data) {
+       float h = this.height.get(data, BukkitAdapter.adapt(interaction));
+       float w = this.width.get(data, BukkitAdapter.adapt(interaction));
+-      Schedulers.runOnRegion(interaction, () -> {
++      Runnable applyRunnable = () -> {
+          interaction.setInteractionHeight(h);
+          interaction.setInteractionWidth(w);
+-      });
++      };
++      if (Bukkit.isOwnedByCurrentRegion(interaction)) {
++         applyRunnable.run();
++      } else {
++         interaction.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++      }
+    }
+ }

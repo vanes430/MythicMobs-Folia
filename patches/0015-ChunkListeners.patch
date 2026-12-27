@@ -1,0 +1,90 @@
+Subject: ChunkListeners
+
+---
+diff --git a/io/lumine/mythic/bukkit/listeners/ChunkListeners.java b/io/lumine/mythic/bukkit/listeners/ChunkListeners.java
+--- a/io/lumine/mythic/bukkit/listeners/ChunkListeners.java
++++ b/io/lumine/mythic/bukkit/listeners/ChunkListeners.java
+@@ -4,8 +4,8 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.pdc.DataType;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -60,10 +60,15 @@
+ 
+       Events.subscribe(ChunkUnloadEvent.class).handler(this::unloadChunk).bindWith(this);
+       Events.subscribe(WorldUnloadEvent.class).handler(this::unloadWorld).bindWith(this);
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          for (World world : Bukkit.getWorlds()) {
+             for (Chunk chunk : world.getLoadedChunks()) {
+-               Schedulers.runOnRegion(new Location(world, chunk.getX() << 4, 0.0, chunk.getZ() << 4), () -> this.scanChunk(chunk));
++               Location chunkLocation = new Location(world, chunk.getX() << 4, 0.0, chunk.getZ() << 4);
++               if (Bukkit.isOwnedByCurrentRegion(chunkLocation)) {
++                  this.scanChunk(chunk);
++               } else {
++                  Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), chunkLocation, regionTask -> this.scanChunk(chunk));
++               }
+             }
+          }
+       }, 1L);
+@@ -126,8 +131,8 @@
+          if (chunkEntity != null && this.getPlugin().getMobManager().isActiveMob(chunkEntity.getUniqueId())) {
+             ActiveMob am = this.getPlugin().getMobManager().getMythicMobInstance(chunkEntity);
+             if (am != null) {
+-               if (ServerVersion.isFolia()) {
+-                  Schedulers.of(chunkEntity).runLater(() -> {
++               {
++                  chunkEntity.getScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+                      if (!am.getEntity().isValid()) {
+                         if (am.getType() != null && !am.getDespawnMode().getDespawnsOnUnload()) {
+                            am.setUnloaded();
+@@ -135,17 +140,7 @@
+                            am.despawn();
+                         }
+                      }
+-                  }, 5L);
+-               } else {
+-                  Schedulers.sync().runLater(() -> {
+-                     if (!am.getEntity().isValid()) {
+-                        if (am.getType() != null && !am.getDespawnMode().getDespawnsOnUnload()) {
+-                           am.setUnloaded();
+-                        } else {
+-                           am.despawn();
+-                        }
+-                     }
+-                  }, 5L);
++                  }, null, 5L);
+                }
+             }
+          }
+@@ -167,10 +162,8 @@
+          if (ee instanceof LivingEntity && this.getPlugin().getMobManager().isActiveMob(ee.getUniqueId())) {
+             ActiveMob am = this.getPlugin().getMobManager().getMythicMobInstance((LivingEntity)ee);
+             if (am != null && am.getType() != null && am.getDespawnMode().getDespawnsOnUnload()) {
+-               if (ServerVersion.isFolia()) {
+-                  Schedulers.of(ee).run(() -> am.despawn());
+-               } else {
+-                  am.despawn();
++               {
++                  ee.getScheduler().run(LoaderUtils.getPlugin(), task -> am.despawn(), null);
+                }
+             }
+          }
+@@ -183,10 +176,8 @@
+             ActiveMob am = this.getPlugin().getMobManager().getMythicMobInstance(ee);
+             if (am != null) {
+                if (am.getDespawnMode().getDespawnsOnUnload()) {
+-                  if (ServerVersion.isFolia()) {
+-                     Schedulers.of(ee).run(() -> am.despawn());
+-                  } else {
+-                     am.despawn();
++                  {
++                     ee.getScheduler().run(LoaderUtils.getPlugin(), task -> am.despawn(), null);
+                   }
+                } else {
+                   am.setUnloaded();

@@ -1,0 +1,146 @@
+Subject: MobExecutor
+
+---
+diff --git a/io/lumine/mythic/core/mobs/MobExecutor.java b/io/lumine/mythic/core/mobs/MobExecutor.java
+--- a/io/lumine/mythic/core/mobs/MobExecutor.java
++++ b/io/lumine/mythic/core/mobs/MobExecutor.java
+@@ -19,11 +19,10 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitEntityType;
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.NodeListProp;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
+ import io.lumine.mythic.bukkit.utils.pdc.DataType;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -52,7 +51,6 @@
+ import java.util.UUID;
+ import java.util.concurrent.TimeUnit;
+ import java.util.function.Predicate;
+-import lombok.Generated;
+ import org.bukkit.Bukkit;
+ import org.bukkit.ChatColor;
+ import org.bukkit.Location;
+@@ -256,11 +254,7 @@
+ 
+             this.applyAudienceVisibility(entity, audienceCopy);
+          };
+-         if (ServerVersion.isFolia()) {
+-            Schedulers.of(BukkitAdapter.adapt(entity)).run(apply);
+-         } else {
+-            Schedulers.sync().run(apply);
+-         }
++         BukkitAdapter.adapt(entity).getScheduler().run(LoaderUtils.getPlugin(), task -> apply.run(), null);
+       }
+    }
+ 
+@@ -352,17 +346,11 @@
+ 
+       for (ActiveMob am : this.mobRegistry.values()) {
+          if (am.getType() == null || am.getDespawnMode().getObeysKillCommand()) {
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.of(BukkitAdapter.adapt(am.getEntity().getLocation())).run(() -> {
+-                  am.setDespawned();
+-                  this.unregisterActiveMob(am);
+-                  am.getEntity().remove();
+-               });
+-            } else {
++            Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), BukkitAdapter.adapt(am.getEntity().getLocation()), task -> {
+                am.setDespawned();
+                this.unregisterActiveMob(am);
+                am.getEntity().remove();
+-            }
++            });
+ 
+             amount++;
+          }
+@@ -375,17 +363,11 @@
+       int amount = 0;
+ 
+       for (ActiveMob am : this.mobRegistry.values()) {
+-         if (ServerVersion.isFolia()) {
+-            Schedulers.of(BukkitAdapter.adapt(am.getEntity().getLocation())).run(() -> {
+-               am.setDespawned();
+-               this.unregisterActiveMob(am);
+-               am.getEntity().remove();
+-            });
+-         } else {
++         Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), BukkitAdapter.adapt(am.getEntity().getLocation()), task -> {
+             am.setDespawned();
+             this.unregisterActiveMob(am);
+             am.getEntity().remove();
+-         }
++         });
+ 
+          amount++;
+       }
+@@ -425,7 +407,7 @@
+    }
+ 
+    public void ScanWorld() {
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          for (ActiveMob am : this.getActiveMobs()) {
+             if (am.isDead()) {
+                am.setDespawned();
+@@ -625,7 +607,7 @@
+       }
+ 
+       Location loc = new Location(base.getWorld(), x, y, z, base.getYaw(), base.getPitch());
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(loc)) {
++      if (!Bukkit.isOwnedByCurrentRegion(loc)) {
+          return BukkitAdapter.adapt(loc);
+       }
+ 
+@@ -699,19 +681,11 @@
+    }
+ 
+    public void saveCachedActiveMobs() {
+-      if (ServerVersion.isFolia()) {
+-         for (ActiveMob am : this.mobRegistry.values()) {
+-            AbstractEntity entity = am.getEntity();
+-            if (entity != null) {
+-               Schedulers.of(entity.getBukkitEntity()).run(() -> this.saveActiveMob(am));
+-            }
++      for (ActiveMob am : this.mobRegistry.values()) {
++         AbstractEntity entity = am.getEntity();
++         if (entity != null) {
++            entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.saveActiveMob(am), null);
+          }
+-      } else {
+-         Schedulers.ensureSync(() -> {
+-            for (ActiveMob amx : this.mobRegistry.values()) {
+-               this.saveActiveMob(amx);
+-            }
+-         });
+       }
+    }
+ 
+@@ -901,23 +875,19 @@
+       return mobs;
+    }
+ 
+-   @Generated
+    @Override
+    public EggExecutor getEggManager() {
+       return this.eggManager;
+    }
+ 
+-   @Generated
+    public NPCExecutor getNpcManager() {
+       return this.npcManager;
+    }
+ 
+-   @Generated
+    public TotemExecutor getTotemManager() {
+       return this.totemManager;
+    }
+ 
+-   @Generated
+    public MobRegistry getMobRegistry() {
+       return this.mobRegistry;
+    }

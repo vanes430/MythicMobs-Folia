@@ -1,0 +1,31 @@
+Subject: LungeMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/LungeMechanic.java b/io/lumine/mythic/core/skills/mechanics/LungeMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/LungeMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/LungeMechanic.java
+@@ -10,13 +10,14 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.SkillTrigger;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDouble;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderContext;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "lunge", description = "Causes the caster to lunge forward at the target")
+ public class LungeMechanic extends SkillMechanic implements ITargetedEntitySkill, ITargetedLocationSkill {
+@@ -44,7 +45,7 @@
+       PlaceholderContext context = PlaceholderContext.builder().meta(data).location(target).build();
+       AbstractVector moveVector = this.old ? this.doOldVelocity(context) : this.doNewVelocity(context);
+       if (data.getCause() == SkillTrigger.get("JUMP")) {
+-         Schedulers.sync().runLater(() -> data.getCaster().getEntity().setVelocity(moveVector), 1L);
++         Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> data.getCaster().getEntity().setVelocity(moveVector), 1L);
+       } else {
+          data.getCaster().getEntity().setVelocity(moveVector);
+       }

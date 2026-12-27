@@ -1,0 +1,34 @@
+Subject: GiveExperienceLevelsMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/GiveExperienceLevelsMechanic.java b/io/lumine/mythic/core/skills/mechanics/GiveExperienceLevelsMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/GiveExperienceLevelsMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/GiveExperienceLevelsMechanic.java
+@@ -7,12 +7,13 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ @MythicMechanic(author = "Ashijin", name = "giveexperiencelevels", aliases = "giveexplevels", description = "Gives experience levels from the target player")
+@@ -34,7 +35,11 @@
+ 
+       Player player = (Player)target.getBukkitEntity();
+       int amount = this.amount.get(data, target);
+-      Schedulers.runOnRegion(player, () -> player.giveExpLevels(amount));
++      if (Bukkit.isOwnedByCurrentRegion(player)) {
++         player.giveExpLevels(amount);
++      } else {
++         player.getScheduler().run(LoaderUtils.getPlugin(), task -> player.giveExpLevels(amount), null);
++      }
+       return SkillResult.SUCCESS;
+    }
+ }

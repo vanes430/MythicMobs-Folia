@@ -1,0 +1,40 @@
+Subject: SpinEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SpinEffect.java b/io/lumine/mythic/core/skills/mechanics/SpinEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/SpinEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/SpinEffect.java
+@@ -8,11 +8,12 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.auras.Aura;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.util.Vector;
+ 
+ @MythicMechanic(author = "Ashijin", name = "effect:spin", aliases = {"spin", "e:spin"}, description = "Forces the target entity to spin")
+@@ -48,12 +49,17 @@
+          this.yaw = (this.yaw + this.velocity) % 360.0F;
+          AbstractLocation l = target.getLocation();
+          l.setYaw(this.yaw);
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> {
++         Runnable applyRunnable = () -> {
+             Vector v = target.getBukkitEntity().getVelocity();
+             v.setY(v.getY() + 0.01);
+             target.teleport(l);
+             target.getBukkitEntity().setVelocity(v);
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            applyRunnable.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++         }
+       }
+    }
+ }

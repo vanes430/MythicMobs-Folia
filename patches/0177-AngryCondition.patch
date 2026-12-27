@@ -1,0 +1,41 @@
+Subject: AngryCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/AngryCondition.java b/io/lumine/mythic/core/skills/conditions/all/AngryCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/AngryCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/AngryCondition.java
+@@ -1,17 +1,17 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Bee;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.Vex;
+ import org.bukkit.entity.Wolf;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(name = "angry", aliases = "isAngry", description = "Checks whether the target entity is angry")
+ public class AngryCondition extends SkillCondition implements IEntityCondition {
+@@ -22,9 +22,10 @@
+    @Override
+    public boolean check(AbstractEntity entity) {
+       Entity bukkitEntity = entity.getBukkitEntity();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitEntity)) {
+-         Boolean result = Schedulers.of(bukkitEntity).supply(() -> this.checkAngry(bukkitEntity)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkAngry(bukkitEntity)), null);
++         return future.join();
+       } else {
+          return this.checkAngry(bukkitEntity);
+       }

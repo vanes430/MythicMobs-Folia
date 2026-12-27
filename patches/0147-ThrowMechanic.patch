@@ -1,0 +1,32 @@
+Subject: ThrowMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ThrowMechanic.java b/io/lumine/mythic/core/skills/mechanics/ThrowMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ThrowMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ThrowMechanic.java
+@@ -10,7 +10,7 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderBoolean;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+@@ -18,6 +18,7 @@
+ import io.lumine.mythic.core.skills.triggers.meta.ThrownMetadata;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "throw", description = "Throws the target entity")
+ public class ThrowMechanic extends SkillMechanic implements ITargetedEntitySkill {
+@@ -48,7 +49,7 @@
+                .getSkillManager()
+                .getEventBus()
+                .buildSkillMetadata(SkillTriggers.THROWN_BY_MECHANIC, meta, thrownMob, data.getCaster().getEntity(), thrownMob.getLocation(), true);
+-            Schedulers.of(target.getBukkitEntity()).run(() -> this.getPlugin().getSkillManager().getEventBus().processTriggerMechanics(triggerData, meta));
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> this.getPlugin().getSkillManager().getEventBus().processTriggerMechanics(triggerData, meta), null);
+          }
+       }
+ 

@@ -1,0 +1,40 @@
+Subject: ServerVersion
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/version/ServerVersion.java b/io/lumine/mythic/bukkit/utils/version/ServerVersion.java
+--- a/io/lumine/mythic/bukkit/utils/version/ServerVersion.java
++++ b/io/lumine/mythic/bukkit/utils/version/ServerVersion.java
+@@ -8,7 +8,6 @@
+    private static final MinecraftVersion MINECRAFT_VERSION = getServerVersion();
+    private static final NMSVersion NMS = NMSVersion.forMinecraftVersion(MINECRAFT_VERSION).orElse(null);
+    private static final boolean IS_PAPER;
+-   private static final boolean IS_FOLIA;
+    private static final boolean IS_LEAF;
+ 
+    public static MinecraftVersion get() {
+@@ -23,10 +22,6 @@
+       return IS_PAPER;
+    }
+ 
+-   public static boolean isFolia() {
+-      return IS_FOLIA;
+-   }
+-
+    public static boolean isLeaf() {
+       return IS_LEAF;
+    }
+@@ -92,14 +87,5 @@
+       }
+ 
+       IS_LEAF = leaf;
+-      boolean folia = false;
+-
+-      try {
+-         folia = Class.forName("io.papermc.paper.threadedregions.RegionizedServer") != null;
+-      } catch (ClassNotFoundException ex) {
+-         folia = false;
+-      }
+-
+-      IS_FOLIA = folia;
+    }
+ }

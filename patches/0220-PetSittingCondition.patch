@@ -1,0 +1,38 @@
+Subject: PetSittingCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/PetSittingCondition.java b/io/lumine/mythic/core/skills/conditions/all/PetSittingCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/PetSittingCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/PetSittingCondition.java
+@@ -1,14 +1,14 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Sittable;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(
+    author = "Mythic",
+@@ -24,9 +24,10 @@
+    @Override
+    public boolean check(AbstractEntity target) {
+       Object entity = target.getBukkitEntity();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(target.getBukkitEntity())) {
+-         Boolean result = Schedulers.of(target.getBukkitEntity()).supply(() -> this.checkSitting(entity)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkSitting(entity)), null);
++         return future.join();
+       } else {
+          return this.checkSitting(entity);
+       }

@@ -1,31 +1,34 @@
 # MythicMobs-Folia
 
 Folia/Canvas compatibility patch layer for MythicMobsPremium
-5.12.1-SNAPSHOT (build 5866), targeting Canvas 26.1.2 with our
+5.14.0-SNAPSHOT-local, targeting Canvas 26.1.2 with our
 [MythicLib-Folia](https://github.com/vanes430/MythicLib-Folia) fork.
 
-The proprietary base jar is **not** committed: place exactly one jar at
-`libs/mythicmobs/MythicMobs-5.12.1-SNAPSHOT.jar` (sha256
-`531ef41d2cdb4cbe9a4069fc744311aaa2e7db935f8e99305c46fe633b54ce68`).
+The base jar lives at `libs/mythicmobs/MythicMobs-5.14.0.jar` (sha256
+`664ae11591ed8d78638a711eeb95af18ecd776d032c8da6eb24888704f9efefc` —
+exactly one jar in that directory). Compile-only NMS/Moonrise/CraftBukkit
+classes come from the Paper 26.1.2 server jar (build 74) vendored at
+`libs/paper/paper-26.1.2-74.jar` (sha256
+`bfdb3db598e2d9b066f65e7e1a3be1acc8b11b3fa38360593375e8dd1d060dac`).
 
 ```bash
 bash tools/scripts/decompile_src.sh   # jar -> work/decompiled/ (Vineflower, shaded lib tree excluded)
 # edit only work/patched/, then:
 bash tools/scripts/generate_patches.sh
 bash tools/scripts/apply_patches.sh   # verify patches replay cleanly from decompiled/
-./gradlew clean build                 # -> build/libs/MythicMobs-5.12.1-SNAPSHOT-folia-patched.jar
+./gradlew clean build                 # -> build/libs/MythicMobs-5.14.0-folia-patched.jar
 ```
 
 
 ## Paper library manager (unshaded dependencies)
 
-The patched jar is **7,151,771 bytes (~6.8 MiB)** — down from the original
-premium jar's 19,924,251 bytes (~19.0 MiB), a 64% reduction. Two things
+The patched jar is **7,729,156 bytes (~7.4 MiB)** — down from the original
+premium jar's 21,836,163 bytes (~20.8 MiB), a 65% reduction. Two things
 were removed from the bundle:
 
-- **Pre-26.1 volatile adapters** (~1.3 MiB compressed): the
-  `VolatileCodeEnabled_v1_20_*` / `v1_21_*` classes and their
-  `core/volatilecode/v1_*` implementation trees. On Canvas 26.1.2 only
+- **Non-v26_1 volatile adapters**: the `VolatileCodeEnabled_v1_20_*` /
+  `v1_21_*` / `v26_2` / `v26_3` classes and their `core/volatilecode/v1_*`
+  / `v26_2` / `v26_3` implementation trees. On Canvas 26.1.2 only
   `VolatileCodeEnabled_v26_1` is ever selected, so the rest was dead weight.
 - **Shaded libraries** now resolved through Paper's library manager
   (`libraries:` in `plugin.yml`) instead of being relocated inside the jar

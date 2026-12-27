@@ -1,0 +1,54 @@
+Subject: FlyMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/FlyMechanic.java b/io/lumine/mythic/core/skills/mechanics/FlyMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/FlyMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/FlyMechanic.java
+@@ -6,11 +6,12 @@
+ import io.lumine.mythic.api.skills.ITargetedEntitySkill;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.auras.Aura;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "fly", description = "Aura that enables flying on the target entity", deprecated = true)
+ public class FlyMechanic extends Aura implements ITargetedEntitySkill {
+@@ -40,19 +41,29 @@
+       @Override
+       public void auraStart() {
+          this.executeAuraSkill(FlyMechanic.this.onStartSkill, this.skillMetadata);
+-         Schedulers.runOnRegion(this.target.getBukkitEntity(), () -> {
++         Runnable startAura = () -> {
+             this.couldFly = this.target.getAllowFlight();
+             this.target.setAllowFlight(true);
+             this.target.setFlying(true);
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(this.target.getBukkitEntity())) {
++            startAura.run();
++         } else {
++            this.target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> startAura.run(), null);
++         }
+       }
+ 
+       @Override
+       public void auraStop() {
+-         Schedulers.runOnRegion(this.target.getBukkitEntity(), () -> {
++         Runnable stopAura = () -> {
+             this.target.setFlying(false);
+             this.target.setAllowFlight(this.couldFly);
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(this.target.getBukkitEntity())) {
++            stopAura.run();
++         } else {
++            this.target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> stopAura.run(), null);
++         }
+          this.executeAuraSkill(FlyMechanic.this.onEndSkill, this.skillMetadata);
+       }
+    }

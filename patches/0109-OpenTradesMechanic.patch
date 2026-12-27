@@ -1,0 +1,38 @@
+Subject: OpenTradesMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/OpenTradesMechanic.java b/io/lumine/mythic/core/skills/mechanics/OpenTradesMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/OpenTradesMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/OpenTradesMechanic.java
+@@ -6,7 +6,7 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+@@ -29,7 +29,7 @@
+    @Override
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       if (target.getBukkitEntity() instanceof Player player && data.getCaster().getEntity().getBukkitEntity() instanceof Villager villager) {
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> {
++         Runnable openTrades = () -> {
+             if (this.realTrade) {
+                player.openMerchant(villager, true);
+             } else {
+@@ -37,7 +37,12 @@
+                merchant.setRecipes(villager.getRecipes());
+                player.openMerchant(merchant, true);
+             }
+-         });
++         };
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            openTrades.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> openTrades.run(), null);
++         }
+       }
+ 
+       return SkillResult.SUCCESS;

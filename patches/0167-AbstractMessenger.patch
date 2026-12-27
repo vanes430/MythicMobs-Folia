@@ -1,0 +1,65 @@
+Subject: AbstractMessenger
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/network/messaging/AbstractMessenger.java b/io/lumine/mythic/bukkit/utils/network/messaging/AbstractMessenger.java
+--- a/io/lumine/mythic/bukkit/utils/network/messaging/AbstractMessenger.java
++++ b/io/lumine/mythic/bukkit/utils/network/messaging/AbstractMessenger.java
+@@ -7,13 +7,13 @@
+ import com.google.common.collect.ImmutableSet;
+ import com.google.common.collect.Maps;
+ import com.google.common.reflect.TypeToken;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.annotation.NonnullByDefault;
+ import io.lumine.mythic.bukkit.utils.functions.TriConsumer;
+ import io.lumine.mythic.bukkit.utils.network.messaging.codec.ByteArrayCodec;
+ import io.lumine.mythic.bukkit.utils.network.messaging.codec.Codec;
+ import io.lumine.mythic.bukkit.utils.network.messaging.codec.GsonCodec;
+ import io.lumine.mythic.bukkit.utils.network.messaging.codec.Message;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.promise.Promise;
+ import java.util.Base64;
+ import java.util.Objects;
+@@ -24,6 +24,7 @@
+ import java.util.function.Consumer;
+ import javax.annotation.Nonnull;
+ import javax.annotation.Nullable;
++import org.bukkit.Bukkit;
+ 
+ @NonnullByDefault
+ public class AbstractMessenger implements Messenger {
+@@ -125,7 +126,7 @@
+          boolean shouldSubscribe = this.agents.stream().anyMatch(AbstractMessenger.AbstractChannelAgent::hasListeners);
+          if (shouldSubscribe != this.subscribed) {
+             this.subscribed = shouldSubscribe;
+-            Schedulers.async().run(() -> {
++            Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+                try {
+                   if (shouldSubscribe) {
+                      this.messenger.notifySub.accept(this.name);
+@@ -165,7 +166,7 @@
+       public Promise<Void> sendMessage(T message) {
+          Objects.requireNonNull(message, "message");
+          message.setOriginServer(this.messenger.getServerName());
+-         return Schedulers.async().call(() -> {
++         return Promise.supplyingAsync(() -> {
+             byte[] buf = this.codec.encode(message);
+             this.messenger.outgoingMessages.accept(this.name, buf);
+             return null;
+@@ -176,7 +177,7 @@
+          Objects.requireNonNull(server, "server");
+          Objects.requireNonNull(message, "message");
+          message.setOriginServer(this.messenger.getServerName());
+-         return Schedulers.async().call(() -> {
++         return Promise.supplyingAsync(() -> {
+             byte[] buf = this.codec.encode(message);
+             this.messenger.outgoingToMessages.accept(server, this.name, buf);
+             return null;
+@@ -199,7 +200,7 @@
+ 
+       private void onIncomingMessage(ChannelAgent agent, String sender, T data) {
+          for (ChannelListener<T> listener : this.listeners) {
+-            Schedulers.async().run(() -> {
++            Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+                try {
+                   listener.onMessage(agent, sender, data);
+                } catch (Exception e) {

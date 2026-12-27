@@ -1,0 +1,40 @@
+Subject: InCombatCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/InCombatCondition.java b/io/lumine/mythic/core/skills/conditions/all/InCombatCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/InCombatCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/InCombatCondition.java
+@@ -1,17 +1,17 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import org.bukkit.entity.Mob;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "incombat", aliases = {}, description = "If the target is considered in combat")
+ public class InCombatCondition extends SkillCondition implements IEntityCondition {
+@@ -36,8 +36,10 @@
+             return am.getThreatTable().inCombat();
+          }
+ 
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
+-            return Schedulers.of(entity.getBukkitEntity()).supply(() -> ((Mob)entity.getBukkitEntity()).getTarget() != null).join();
++         if (!Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(((Mob)entity.getBukkitEntity()).getTarget() != null), null);
++            return future.join();
+          }
+ 
+          if (((Mob)entity.getBukkitEntity()).getTarget() != null) {

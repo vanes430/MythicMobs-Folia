@@ -1,0 +1,200 @@
+Subject: Aura
+
+---
+diff --git a/io/lumine/mythic/core/skills/auras/Aura.java b/io/lumine/mythic/core/skills/auras/Aura.java
+--- a/io/lumine/mythic/core/skills/auras/Aura.java
++++ b/io/lumine/mythic/core/skills/auras/Aura.java
+@@ -20,9 +20,8 @@
+ import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+ import io.lumine.mythic.bukkit.events.MythicMobDespawnEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableConsumer;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+@@ -35,11 +34,13 @@
+ import io.lumine.mythic.core.skills.variables.VariableRegistry;
+ import io.lumine.mythic.core.utils.MythicUtil;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.UUID;
++import java.util.concurrent.TimeUnit;
+ import java.util.function.Consumer;
+ import lombok.Generated;
+ import org.bukkit.Bukkit;
+@@ -200,7 +201,7 @@
+    }
+ 
+    static int currentTick() {
+-      return ServerVersion.isFolia() ? (int)((System.nanoTime() - FOLIA_CLOCK_ORIGIN) / 50000000L) : Bukkit.getCurrentTick();
++      return (int)((System.nanoTime() - FOLIA_CLOCK_ORIGIN) / 50000000L);
+    }
+ 
+    public Aura(SkillExecutor manager, File file, String line, MythicLineConfig mlc) {
+@@ -306,8 +307,9 @@
+ 
+    public abstract class AuraTracker implements Terminable, TerminableConsumer, Runnable, IParentSkill {
+       protected final TerminableRegistry components = TerminableRegistry.create();
+-      private Task task;
+-      private Task expirationTask;
++      private ScheduledTask task;
++      private ScheduledTask expirationTask;
++      private volatile int timesRan;
+       private volatile int expirationTick;
+       private boolean expired;
+       public SkillMetadata skillMetadata;
+@@ -728,26 +730,74 @@
+             this.setDeadline(this.ticksRemaining);
+             this.armExpiration();
+             this.components.accept(this::cancelExpiration);
+-            if (!Aura.this.forceSync && Aura.this.threadSafetyLevel != ThreadSafetyLevel.SYNC_ONLY && !ServerVersion.isFolia()) {
++            if (!Aura.this.forceSync && Aura.this.threadSafetyLevel != ThreadSafetyLevel.SYNC_ONLY && false) {
+                this.asyncTick = true;
+-               this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
+-               this.task.bindWith(this);
++               ScheduledTask scheduledTask = Bukkit.getAsyncScheduler()
++                  .runAtFixedRate(
++                     LoaderUtils.getPlugin(),
++                     task -> {
++                        this.run();
++                        this.timesRan++;
++                     },
++                     Math.max(1L, 0L) * 50L,
++                     this.interval * 50L,
++                     TimeUnit.MILLISECONDS
++                  );
++               this.task = scheduledTask;
++               this.components.accept((Terminable) () -> scheduledTask.cancel());
+             } else {
++               final ScheduledTask scheduledTask;
+                if (this.entity.isPresent()) {
+-                  this.task = Schedulers.of(this.entity.get().getBukkitEntity()).runRepeating(this, 0L, this.interval);
++                  scheduledTask = this.entity.get()
++                     .getBukkitEntity()
++                     .getScheduler()
++                     .runAtFixedRate(
++                        LoaderUtils.getPlugin(),
++                        task -> {
++                           this.run();
++                           this.timesRan++;
++                        },
++                        null,
++                        Math.max(1L, 0L),
++                        this.interval
++                     );
+                } else if (this.location.isPresent()) {
+-                  this.task = Schedulers.of(BukkitAdapter.adapt(this.location.get())).runRepeating(this, 0L, this.interval);
++                  scheduledTask = Bukkit.getRegionScheduler()
++                     .runAtFixedRate(
++                        LoaderUtils.getPlugin(),
++                        BukkitAdapter.adapt(this.location.get()),
++                        task -> {
++                           this.run();
++                           this.timesRan++;
++                        },
++                        Math.max(1L, 0L),
++                        this.interval
++                     );
+                } else {
+-                  this.task = Schedulers.of(this.skillMetadata.getCaster().getEntity().getBukkitEntity()).runRepeating(this, 0L, this.interval);
++                  scheduledTask = this.skillMetadata.getCaster()
++                     .getEntity()
++                     .getBukkitEntity()
++                     .getScheduler()
++                     .runAtFixedRate(
++                        LoaderUtils.getPlugin(),
++                        task -> {
++                           this.run();
++                           this.timesRan++;
++                        },
++                        null,
++                        Math.max(1L, 0L),
++                        this.interval
++                     );
+                }
+ 
+-               this.task.bindWith(this);
++               this.task = scheduledTask;
++               this.components.accept((Terminable) () -> scheduledTask.cancel());
+             }
+          }
+       }
+ 
+       public int getTimesRan() {
+-         return this.task == null ? 0 : this.task.getTimesRan();
++         return this.task == null ? 0 : this.timesRan;
+       }
+ 
+       public boolean isValid() {
+@@ -797,7 +847,7 @@
+       private void terminateFromTick() {
+          if (this.asyncTick && !this.entity.isEmpty() && !this.entity.get().isValid()) {
+             this.terminateQueued = true;
+-            Schedulers.sync().run(this::terminate);
++            Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), this::terminate);
+          } else {
+             this.terminate();
+          }
+@@ -811,32 +861,43 @@
+          this.cancelExpiration();
+          int delay = Math.max(0, this.expirationTick - Aura.currentTick());
+          int period = Math.max(1, delay);
+-         Consumer<Task> expiration = t -> {
+-            t.stop();
++         Consumer<ScheduledTask> expiration = task -> {
++            task.cancel();
+             if (Aura.currentTick() < this.expirationTick) {
+                this.armExpiration();
+             } else {
+                this.expire();
+             }
+          };
+-         if (!Aura.this.forceSync && Aura.this.threadSafetyLevel != ThreadSafetyLevel.SYNC_ONLY && !ServerVersion.isFolia()) {
+-            this.expirationTask = Schedulers.async().runRepeating(expiration, delay, period);
++         if (!Aura.this.forceSync && Aura.this.threadSafetyLevel != ThreadSafetyLevel.SYNC_ONLY && false) {
++            this.expirationTask = Bukkit.getAsyncScheduler()
++               .runAtFixedRate(
++                  LoaderUtils.getPlugin(),
++                  expiration,
++                  (long)Math.max(1, delay) * 50L,
++                  (long)period * 50L,
++                  TimeUnit.MILLISECONDS
++               );
+          } else if (this.entity.isPresent()) {
+-            this.expirationTask = Schedulers.of(this.entity.get().getBukkitEntity()).runRepeating(expiration, delay, period);
++            this.expirationTask = this.entity.get()
++               .getBukkitEntity()
++               .getScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), expiration, null, Math.max(1, delay), period);
+          } else if (this.location.isPresent()) {
+-            this.expirationTask = Schedulers.of(BukkitAdapter.adapt(this.location.get())).runRepeating(expiration, delay, period);
++            this.expirationTask = Bukkit.getRegionScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), BukkitAdapter.adapt(this.location.get()), expiration, Math.max(1, delay), period);
+          } else {
+-            this.expirationTask = Schedulers.of(this.skillMetadata.getCaster().getEntity().getBukkitEntity()).runRepeating(expiration, delay, period);
++            this.expirationTask = this.skillMetadata.getCaster()
++               .getEntity()
++               .getBukkitEntity()
++               .getScheduler()
++               .runAtFixedRate(LoaderUtils.getPlugin(), expiration, null, Math.max(1, delay), period);
+          }
+       }
+ 
+       private synchronized void cancelExpiration() {
+          if (this.expirationTask != null) {
+-            this.expirationTask.stop();
+-            if (!ServerVersion.isFolia() && (Aura.this.forceSync || Aura.this.threadSafetyLevel == ThreadSafetyLevel.SYNC_ONLY)) {
+-               Bukkit.getScheduler().cancelTask(this.expirationTask.getBukkitId());
+-            }
+-
++            this.expirationTask.cancel();
+             this.expirationTask = null;
+          }
+       }

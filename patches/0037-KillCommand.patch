@@ -1,0 +1,41 @@
+Subject: KillCommand
+
+---
+diff --git a/io/lumine/mythic/bukkit/commands/mobs/KillCommand.java b/io/lumine/mythic/bukkit/commands/mobs/KillCommand.java
+--- a/io/lumine/mythic/bukkit/commands/mobs/KillCommand.java
++++ b/io/lumine/mythic/bukkit/commands/mobs/KillCommand.java
+@@ -5,13 +5,13 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.commands.CommandHelper;
+ import io.lumine.mythic.bukkit.utils.CollectionUtils;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.commands.Command;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import java.util.Arrays;
+ import java.util.Collections;
+ import java.util.List;
++import org.bukkit.Bukkit;
+ import org.bukkit.ChatColor;
+ import org.bukkit.command.CommandSender;
+ import org.bukkit.entity.Player;
+@@ -65,16 +65,12 @@
+             && (!faction || am.getFaction() != null && am.getFaction().equalsIgnoreCase(type))
+             && (exact || am.getType().getInternalName().contains(type))
+             && (!exact || am.getType().getInternalName().equalsIgnoreCase(type))) {
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.of(BukkitAdapter.adapt(am.getEntity().getLocation())).run(() -> {
++            {
++               Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), BukkitAdapter.adapt(am.getEntity().getLocation()), task -> {
+                   am.setDespawned();
+                   this.getPlugin().getMobManager().unregisterActiveMob(am);
+                   am.getEntity().remove();
+                });
+-            } else {
+-               am.setDespawned();
+-               this.getPlugin().getMobManager().unregisterActiveMob(am);
+-               am.getEntity().remove();
+             }
+ 
+             count++;

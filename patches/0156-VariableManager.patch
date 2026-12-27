@@ -1,0 +1,86 @@
+Subject: VariableManager
+
+---
+diff --git a/io/lumine/mythic/core/skills/variables/VariableManager.java b/io/lumine/mythic/core/skills/variables/VariableManager.java
+--- a/io/lumine/mythic/core/skills/variables/VariableManager.java
++++ b/io/lumine/mythic/core/skills/variables/VariableManager.java
+@@ -5,7 +5,7 @@
+ import io.lumine.mythic.api.skills.SkillCaster;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.bukkit.utils.serialize.GsonStorageHandler;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+@@ -15,7 +15,7 @@
+ import io.lumine.mythic.core.skills.placeholders.PlaceholderMeta;
+ import java.io.File;
+ import java.util.Optional;
+-import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.jetbrains.annotations.NotNull;
+ 
+ public class VariableManager extends ReloadableModule<MythicBukkit> implements Terminable {
+@@ -50,8 +50,10 @@
+       if (this.loaded) {
+          if (this.getPlugin().isShuttingDown()) {
+             this.unload();
++         } else if (Bukkit.isPrimaryThread()) {
++            Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> this.unload());
+          } else {
+-            Schedulers.ensureAsync(this::unload);
++            this.unload();
+          }
+       }
+    }
+@@ -104,9 +106,9 @@
+             return null;
+          case WORLD:
+             MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "+ Getting world registry...");
+-            SkillCaster caster = meta.getCaster();
+-            if (caster != null) {
+-               return this.getPlugin().getWorldManager().getWorldData(caster.getEntity().getWorld()).getVariables();
++            SkillCaster worldCaster = meta.getCaster();
++            if (worldCaster != null) {
++               return this.getPlugin().getWorldManager().getWorldData(worldCaster.getEntity().getWorld()).getVariables();
+             }
+ 
+             return null;
+@@ -145,11 +147,11 @@
+ 
+             return null;
+          case TARGET:
+-            SkillCaster casterx = this.getPlugin().getSkillManager().getCasterNullable(entity);
+-            if (casterx instanceof VariableHolder holder) {
+-               if (casterx instanceof ActiveMob) {
++            SkillCaster targetCaster = this.getPlugin().getSkillManager().getCasterNullable(entity);
++            if (targetCaster instanceof VariableHolder holder) {
++               if (targetCaster instanceof ActiveMob) {
+                   MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "+ Getting target mob registry...");
+-               } else if (casterx.getEntity().isPlayer()) {
++               } else if (targetCaster.getEntity().isPlayer()) {
+                   MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "+ Getting target player registry...");
+                } else {
+                   MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "+ Getting target entity registry...");
+@@ -161,9 +163,9 @@
+             return null;
+          case WORLD:
+             MythicLogger.debug(MythicLogger.DebugLevel.MECHANIC, "+ Getting world registry...");
+-            SkillCaster caster = meta.getCaster();
+-            if (caster != null) {
+-               return this.getPlugin().getWorldManager().getWorldData(caster.getEntity().getWorld()).getVariables();
++            SkillCaster worldCaster = meta.getCaster();
++            if (worldCaster != null) {
++               return this.getPlugin().getWorldManager().getWorldData(worldCaster.getEntity().getWorld()).getVariables();
+             } else {
+                if (entity != null) {
+                   return this.getPlugin().getWorldManager().getWorldData(entity.getWorld()).getVariables();
+@@ -244,7 +246,6 @@
+       }
+    }
+ 
+-   @Generated
+    public VariableRegistry getGlobalRegistry() {
+       return this.globalRegistry;
+    }

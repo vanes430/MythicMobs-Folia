@@ -1,0 +1,28 @@
+Subject: ShowDialogMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ShowDialogMechanic.java b/io/lumine/mythic/core/skills/mechanics/ShowDialogMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/ShowDialogMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/ShowDialogMechanic.java
+@@ -13,7 +13,7 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicDialogClickEvent;
+ import io.lumine.mythic.bukkit.events.MythicDialogOpenEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.dialogs.DialogDefinition;
+ import io.lumine.mythic.core.logging.MythicLogger;
+@@ -103,7 +103,11 @@
+          } else {
+             DialogDefinition def = maybeDef.get();
+             Player player = (Player)target.getBukkitEntity();
+-            Schedulers.runOnRegion(player, () -> this.show(def, data, target, player));
++            if (Bukkit.isOwnedByCurrentRegion(player)) {
++               this.show(def, data, target, player);
++            } else {
++               player.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> this.show(def, data, target, player), null);
++            }
+             return SkillResult.SUCCESS;
+          }
+       }

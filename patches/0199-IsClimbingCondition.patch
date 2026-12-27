@@ -1,0 +1,40 @@
+Subject: IsClimbingCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/IsClimbingCondition.java b/io/lumine/mythic/core/skills/conditions/all/IsClimbingCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/IsClimbingCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/IsClimbingCondition.java
+@@ -1,14 +1,14 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.LivingEntity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ticxo", name = "isClimbing", aliases = "climbing", description = "If the target is climbing")
+ public class IsClimbingCondition extends SkillCondition implements IEntityCondition {
+@@ -19,9 +19,12 @@
+    @Override
+    public boolean check(AbstractEntity entity) {
+       if (entity.getBukkitEntity() instanceof LivingEntity living) {
+-         return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(living)
+-            ? Schedulers.of(living).<Boolean>supply(living::isClimbing).join()
+-            : living.isClimbing();
++         if (!Bukkit.isOwnedByCurrentRegion(living)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            living.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(living.isClimbing()), null);
++            return future.join();
++         }
++         return living.isClimbing();
+       } else {
+          return false;
+       }

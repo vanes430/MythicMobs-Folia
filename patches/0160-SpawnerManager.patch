@@ -1,0 +1,45 @@
+Subject: SpawnerManager
+
+---
+diff --git a/io/lumine/mythic/core/spawning/spawners/SpawnerManager.java b/io/lumine/mythic/core/spawning/spawners/SpawnerManager.java
+--- a/io/lumine/mythic/core/spawning/spawners/SpawnerManager.java
++++ b/io/lumine/mythic/core/spawning/spawners/SpawnerManager.java
+@@ -8,10 +8,9 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.listeners.SpawnerListeners;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.NodeListProp;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.config.IOLoader;
+ import io.lumine.mythic.core.constants.ConfigFileType;
+ import io.lumine.mythic.core.logging.MythicLogger;
+@@ -116,7 +115,7 @@
+ 
+    public void tickSpawnerClocks() {
+       this.spawners.values().forEach(spawner -> {
+-         if (ServerVersion.isFolia()) {
++         {
+             AbstractLocation aLoc = spawner.getLocation();
+             if (aLoc == null || aLoc.getWorld() == null) {
+                this.tickSpawnerSafely(spawner);
+@@ -128,7 +127,7 @@
+             }
+ 
+             try {
+-               Schedulers.ensureSync(BukkitAdapter.adapt(aLoc), () -> {
++               Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), BukkitAdapter.adapt(aLoc), () -> {
+                   try {
+                      this.tickSpawnerSafely(spawner);
+                   } finally {
+@@ -139,8 +138,6 @@
+                spawner.endTick();
+                throw t;
+             }
+-         } else {
+-            this.tickSpawnerSafely(spawner);
+          }
+       });
+    }

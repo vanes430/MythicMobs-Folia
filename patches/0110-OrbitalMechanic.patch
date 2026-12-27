@@ -1,0 +1,47 @@
+Subject: OrbitalMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/OrbitalMechanic.java b/io/lumine/mythic/core/skills/mechanics/OrbitalMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/OrbitalMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/OrbitalMechanic.java
+@@ -17,8 +17,8 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -48,6 +48,7 @@
+ import java.util.Set;
+ import java.util.UUID;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.bukkit.Particle;
+ import org.bukkit.World;
+ import org.bukkit.block.Block;
+@@ -407,7 +408,7 @@
+          }
+ 
+          if (OrbitalMechanic.this.bullet != null) {
+-            Schedulers.ensureSync(() -> {
++            Bukkit.getGlobalRegionScheduler().execute(LoaderUtils.getPlugin(), () -> {
+                this.bullet = OrbitalMechanic.this.bullet.create(this, null);
+                this.bullet.spawn(this.previousLocation);
+             });
+@@ -438,11 +439,11 @@
+       public void auraStop() {
+          this.executeAuraSkill(OrbitalMechanic.this.onEndSkill, this.skillMetadata.deepClone().setOrigin(this.previousLocation));
+          if (OrbitalMechanic.this.bulletType.isPresent()) {
+-            Schedulers.sync().runLater(() -> {
++            Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> {
+                if (this.bullet != null) {
+                   this.bullet.despawn();
+                }
+-            }, 0L);
++            });
+          }
+       }
+ 

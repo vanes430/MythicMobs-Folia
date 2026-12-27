@@ -1,0 +1,41 @@
+Subject: IsCreeperPrimedCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/IsCreeperPrimedCondition.java b/io/lumine/mythic/core/skills/conditions/all/IsCreeperPrimedCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/IsCreeperPrimedCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/IsCreeperPrimedCondition.java
+@@ -1,15 +1,15 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Creeper;
+ import org.bukkit.entity.Entity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Ashijin", name = "isCreeperPrimed", aliases = {}, description = "If the target creeper is primed to explode")
+ public class IsCreeperPrimedCondition extends SkillCondition implements IEntityCondition {
+@@ -26,9 +26,12 @@
+          if (!(e instanceof Creeper)) {
+             return false;
+          } else {
+-            return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(e)
+-               ? Schedulers.of(e).supply(() -> ((Creeper)e).isIgnited()).join()
+-               : ((Creeper)e).isIgnited();
++            if (!Bukkit.isOwnedByCurrentRegion(e)) {
++               CompletableFuture<Boolean> future = new CompletableFuture<>();
++               e.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(((Creeper)e).isIgnited()), null);
++               return future.join();
++            }
++            return ((Creeper)e).isIgnited();
+          }
+       }
+    }

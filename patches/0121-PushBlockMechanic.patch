@@ -1,0 +1,32 @@
+Subject: PushBlockMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/PushBlockMechanic.java b/io/lumine/mythic/core/skills/mechanics/PushBlockMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/PushBlockMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/PushBlockMechanic.java
+@@ -9,7 +9,7 @@
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.targeters.ILocationTargeter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+@@ -17,6 +17,7 @@
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "pushblock", description = "Pushes a block at the target location using piston logic")
+ public class PushBlockMechanic extends SkillMechanic implements ITargetedLocationSkill {
+@@ -85,7 +86,7 @@
+             SkillMetadata newData = data.deepCloneNoTargets();
+             AbstractLocation targetLocation = target.getRelative(direction).center();
+             newData.setLocationTarget(targetLocation);
+-            Schedulers.sync().runLater(() -> {
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
+                if (skill.isUsable(newData)) {
+                   skill.execute(newData);
+                }

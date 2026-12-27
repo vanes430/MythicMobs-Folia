@@ -1,0 +1,64 @@
+Subject: SkillExecutor
+
+---
+diff --git a/io/lumine/mythic/core/skills/SkillExecutor.java b/io/lumine/mythic/core/skills/SkillExecutor.java
+--- a/io/lumine/mythic/core/skills/SkillExecutor.java
++++ b/io/lumine/mythic/core/skills/SkillExecutor.java
+@@ -39,10 +39,9 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicTargetEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.config.properties.types.NodeListProp;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+-import io.lumine.mythic.bukkit.utils.promise.PromiseRetiredException;
+ import io.lumine.mythic.core.adapters.VirtualEntity;
+ import io.lumine.mythic.core.config.IOHandler;
+ import io.lumine.mythic.core.config.IOLoader;
+@@ -95,7 +94,6 @@
+ import java.util.concurrent.ThreadLocalRandom;
+ import java.util.stream.Collectors;
+ import javax.annotation.Nullable;
+-import lombok.Generated;
+ import org.bukkit.Bukkit;
+ 
+ public class SkillExecutor extends ReloadableModule<MythicBukkit> implements SkillManager {
+@@ -350,19 +348,16 @@
+ 
+       for (ActiveMob am : this.getPlugin().getMobManager().getActiveMobs()) {
+          if (am != null && !am.isDead() && am.getEntity() != null && am.getType() != null) {
+-            Schedulers.of(am.getEntity().getBukkitEntity()).run(() -> {
++            Runnable timerRunnable = () -> {
+                am.tick(timer, clockInterval);
+                if (!am.isDead() && am.getEntity() != null && am.getEntity().isValid() && am.getType().isUsingTimers()) {
+                   this.executeMobTimerSkills(am, timer);
+                   MythicLogger.debug(MythicLogger.DebugLevel.CLOCK, "---- Executed TIMER skills");
+                }
+-            }).exceptionallyAsync(t -> {
+-               if (t instanceof PromiseRetiredException) {
+-                  am.setDespawnedOnOwningRegion();
+-               }
+-
+-               return null;
+-            });
++            };
++            if (am.getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> timerRunnable.run(), () -> am.setDespawnedOnOwningRegion()) == null) {
++               am.setDespawnedOnOwningRegion();
++            }
+          }
+       }
+    }
+@@ -1262,12 +1257,10 @@
+       }
+    }
+ 
+-   @Generated
+    public AuraExecutor getAuraManager() {
+       return this.auraManager;
+    }
+ 
+-   @Generated
+    public EventExecutor getEventBus() {
+       return this.eventBus;
+    }

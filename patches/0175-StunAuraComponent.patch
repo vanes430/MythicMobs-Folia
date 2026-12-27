@@ -1,0 +1,51 @@
+Subject: StunAuraComponent
+
+---
+diff --git a/io/lumine/mythic/core/skills/auras/components/StunAuraComponent.java b/io/lumine/mythic/core/skills/auras/components/StunAuraComponent.java
+--- a/io/lumine/mythic/core/skills/auras/components/StunAuraComponent.java
++++ b/io/lumine/mythic/core/skills/auras/components/StunAuraComponent.java
+@@ -5,9 +5,10 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.bukkit.adapters.BukkitAttribute;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
++import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.core.skills.auras.Aura;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import io.lumine.mythic.core.skills.mechanics.AuraMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicAuraComponent;
+ import java.util.Optional;
+@@ -29,7 +30,7 @@
+    private boolean hadAI;
+    private boolean hadGravity;
+    private double kbRes;
+-   private Task task;
++   private ScheduledTask task;
+ 
+    public StunAuraComponent(AuraMechanic mechanic, Aura.AuraTracker tracker, boolean stopAI, boolean stopGravity, boolean freezeFacing, boolean knockbackResist) {
+       this.mechanic = mechanic;
+@@ -69,8 +70,11 @@
+             }
+          }
+ 
+-         this.task = Schedulers.of(entity.getBukkitEntity()).runRepeating(this::tickStun, 0L, 1L);
+-         this.tracker.registerAuraComponent(this.task);
++         ScheduledTask scheduledTask = entity.getBukkitEntity()
++            .getScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.tickStun(), null, 1L, 1L);
++         this.task = scheduledTask;
++         this.tracker.registerAuraComponent((Terminable) () -> scheduledTask.cancel());
+       }
+    }
+ 
+@@ -99,7 +103,7 @@
+    @Override
+    public void auraStop() {
+       if (this.task != null) {
+-         this.task.terminate();
++         this.task.cancel();
+          this.task = null;
+       }
+ 

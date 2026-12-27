@@ -1,0 +1,97 @@
+Subject: CommandMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/CommandMechanic.java b/io/lumine/mythic/core/skills/mechanics/CommandMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/CommandMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/CommandMechanic.java
+@@ -11,8 +11,8 @@
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -20,6 +20,7 @@
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ @MythicMechanic(author = "Ashijin", name = "command", aliases = "cmd", description = "Executes a command")
+@@ -95,10 +96,8 @@
+                      .dispatchCommand("minecraft:execute " + data.getCaster().getEntity().getUniqueId() + " ~ ~ ~ " + parsedCommand);
+                }
+             };
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.sync().run(cmdRunnable);
+-            } else {
+-               cmdRunnable.run();
++            {
++               Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> cmdRunnable.run());
+             }
+          }
+       } else if (this.asTarget) {
+@@ -129,16 +128,12 @@
+                   this.getPlugin().getBootstrap().dispatchCommand("minecraft:execute " + target.getUniqueId() + " ~ ~ ~ " + parsedCommand);
+                }
+             };
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.sync().run(cmdRunnable);
+-            } else {
+-               cmdRunnable.run();
++            {
++               Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> cmdRunnable.run());
+             }
+          }
+-      } else if (ServerVersion.isFolia()) {
+-         Schedulers.sync().run(() -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       } else {
+-         this.getPlugin().getBootstrap().dispatchCommand(parsedCommand);
++         Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       }
+ 
+       return SkillResult.SUCCESS;
+@@ -188,16 +183,12 @@
+                      .dispatchCommand("minecraft:execute " + data.getCaster().getEntity().getUniqueId() + " ~ ~ ~ " + parsedCommand);
+                }
+             };
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.sync().run(cmdRunnable);
+-            } else {
+-               cmdRunnable.run();
++            {
++               Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> cmdRunnable.run());
+             }
+          }
+-      } else if (ServerVersion.isFolia()) {
+-         Schedulers.sync().run(() -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       } else {
+-         this.getPlugin().getBootstrap().dispatchCommand(parsedCommand);
++         Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       }
+ 
+       return SkillResult.SUCCESS;
+@@ -243,16 +234,12 @@
+                      .dispatchCommand("minecraft:execute " + data.getCaster().getEntity().getUniqueId() + " ~ ~ ~ " + parsedCommand);
+                }
+             };
+-            if (ServerVersion.isFolia()) {
+-               Schedulers.sync().run(cmdRunnable);
+-            } else {
+-               cmdRunnable.run();
++            {
++               Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> cmdRunnable.run());
+             }
+          }
+-      } else if (ServerVersion.isFolia()) {
+-         Schedulers.sync().run(() -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       } else {
+-         this.getPlugin().getBootstrap().dispatchCommand(parsedCommand);
++         Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> this.getPlugin().getBootstrap().dispatchCommand(parsedCommand));
+       }
+ 
+       return SkillResult.SUCCESS;

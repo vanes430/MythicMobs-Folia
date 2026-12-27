@@ -1,0 +1,43 @@
+Subject: LookMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/LookMechanic.java b/io/lumine/mythic/core/skills/mechanics/LookMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/LookMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/LookMechanic.java
+@@ -10,11 +10,10 @@
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -133,10 +132,8 @@
+       stand.setHeadPose(new EulerAngle(-pitch, 0.0, 0.0));
+       Location loc = stand.getLocation();
+       loc.setYaw((float)Math.toDegrees(-yaw));
+-      if (ServerVersion.isFolia()) {
++      {
+          stand.teleportAsync(loc);
+-      } else {
+-         stand.teleport(loc);
+       }
+    }
+ 
+@@ -241,7 +238,10 @@
+       }
+ 
+       private void start() {
+-         this.components.accept(Schedulers.of(this.caster.getBukkitEntity()).runRepeating(this, 0L, 1L));
++         io.papermc.paper.threadedregions.scheduler.ScheduledTask scheduledTask = this.caster.getBukkitEntity()
++            .getScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.run(), null, Math.max(1L, 0L), 1L);
++         this.components.accept(scheduledTask::cancel);
+       }
+ 
+       @Override

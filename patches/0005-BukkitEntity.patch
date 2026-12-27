@@ -1,0 +1,1807 @@
+Subject: BukkitEntity
+
+---
+diff --git a/io/lumine/mythic/bukkit/adapters/BukkitEntity.java b/io/lumine/mythic/bukkit/adapters/BukkitEntity.java
+--- a/io/lumine/mythic/bukkit/adapters/BukkitEntity.java
++++ b/io/lumine/mythic/bukkit/adapters/BukkitEntity.java
+@@ -16,9 +16,8 @@
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+ import io.lumine.mythic.bukkit.compatibility.CitizensSupport;
+ import io.lumine.mythic.bukkit.compatibility.CompatibilityManager;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.RangedDouble;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+@@ -28,6 +27,7 @@
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.UUID;
++import java.util.concurrent.CompletableFuture;
+ import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.attribute.Attribute;
+@@ -66,8 +66,8 @@
+ 
+    @Override
+    public void setCustomName(String name) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.setCustomName(name));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setCustomName(name), null);
+       } else {
+          VolatileCodeHandler handler = MythicBukkit.inst().getVolatileCodeHandler();
+          if (handler instanceof VolatileCodeDisabled disabled) {
+@@ -84,8 +84,8 @@
+ 
+    @Override
+    public void setAlwaysShowName(boolean alwaysShowName) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setCustomNameVisible(alwaysShowName));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setCustomNameVisible(alwaysShowName), null);
+       } else {
+          this.getBukkitEntity().setCustomNameVisible(alwaysShowName);
+       }
+@@ -170,7 +170,7 @@
+ 
+    @Override
+    public boolean hasLineOfSight(AbstractEntity e) {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return ((LivingEntity)this.getBukkitEntity()).hasLineOfSight(e.getBukkitEntity());
+       }
+ 
+@@ -179,7 +179,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> ((LivingEntity)this.getBukkitEntity()).hasLineOfSight(e.getBukkitEntity())).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(((LivingEntity)this.getBukkitEntity()).hasLineOfSight(e.getBukkitEntity()));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception ex) {
+          return false;
+       }
+@@ -187,7 +197,7 @@
+ 
+    @Override
+    public boolean hasLineOfSight(AbstractLocation location) {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return !((LivingEntity)this.getBukkitEntity()).hasLineOfSight(BukkitAdapter.adapt(location));
+       }
+ 
+@@ -196,7 +206,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> !((LivingEntity)this.getBukkitEntity()).hasLineOfSight(BukkitAdapter.adapt(location))).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(!((LivingEntity)this.getBukkitEntity()).hasLineOfSight(BukkitAdapter.adapt(location)));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception ex) {
+          return false;
+       }
+@@ -205,11 +225,7 @@
+    @Override
+    public void teleport(AbstractLocation l) {
+       if (this.getBukkitEntity().isValid() && !this.getBukkitEntity().isDead() && l.isFinite() && l.getWorld() != null && l.getWorld().isLoaded()) {
+-         if (ServerVersion.isFolia()) {
+-            this.getBukkitEntity().teleportAsync(BukkitAdapter.adapt(l));
+-         } else {
+-            this.getBukkitEntity().teleport(BukkitAdapter.adapt(l));
+-         }
++         this.getBukkitEntity().teleportAsync(BukkitAdapter.adapt(l));
+       }
+    }
+ 
+@@ -235,8 +251,8 @@
+    @Override
+    public void lookAt(AbstractLocation location) {
+       if (ServerVersion.isPaper() && this.getBukkitEntity() instanceof Mob mob) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> mob.lookAt(location.getX(), location.getY(), location.getZ()));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> mob.lookAt(location.getX(), location.getY(), location.getZ()), null);
+             return;
+          }
+ 
+@@ -247,8 +263,8 @@
+    @Override
+    public void lookAt(AbstractEntity entity) {
+       if (ServerVersion.isPaper() && this.getBukkitEntity() instanceof Mob mob) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> mob.lookAt(entity.getBukkitEntity()));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> mob.lookAt(entity.getBukkitEntity()), null);
+             return;
+          }
+ 
+@@ -259,8 +275,8 @@
+    @Override
+    public void setRemoveWhenFarAway(boolean bool) {
+       if (this.getBukkitEntity() instanceof LivingEntity living) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> living.setRemoveWhenFarAway(bool));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> living.setRemoveWhenFarAway(bool), null);
+             return;
+          }
+ 
+@@ -270,8 +286,8 @@
+ 
+    @Override
+    public void setPersistent(boolean bool) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setPersistent(bool));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setPersistent(bool), null);
+       } else {
+          this.getBukkitEntity().setPersistent(bool);
+       }
+@@ -279,8 +295,8 @@
+ 
+    @Override
+    public void setSaveToDisk(boolean bool) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setPersistent(bool));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setPersistent(bool), null);
+       } else {
+          this.getBukkitEntity().setPersistent(bool);
+       }
+@@ -289,7 +305,7 @@
+    @Override
+    public double getHealth() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getHealth();
+          }
+ 
+@@ -298,7 +314,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.getEntityAsLiving().getHealth()).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getEntityAsLiving().getHealth());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -310,7 +336,7 @@
+    @Override
+    public double getAbsorption() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAbsorptionAmount();
+          }
+ 
+@@ -319,7 +345,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.getEntityAsLiving().getAbsorptionAmount()).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getEntityAsLiving().getAbsorptionAmount());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -331,7 +367,7 @@
+    @Override
+    public double getMaxHealth() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("MAX_HEALTH")).getValue();
+          }
+ 
+@@ -340,9 +376,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef)
+-               .supply(() -> this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("MAX_HEALTH")).getValue())
+-               .join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("MAX_HEALTH")).getValue());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -354,14 +398,14 @@
+    @Override
+    public void setMaxHealth(double health) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> {
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+                try {
+                   this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("MAX_HEALTH")).setBaseValue(health);
+                } catch (IllegalArgumentException ex) {
+                   MythicLogger.error("Tried to set MAX_HEALTH for {0} greater than server's maxHealth setting.", this.getUniqueId());
+                }
+-            });
++            }, null);
+          } else {
+             try {
+                this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("MAX_HEALTH")).setBaseValue(health);
+@@ -379,8 +423,8 @@
+    @Override
+    public void setHealth(double value) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setHealth(value));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setHealth(value), null);
+             return;
+          }
+ 
+@@ -404,7 +448,7 @@
+    @Override
+    public double getDamage() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE")).getValue();
+@@ -415,10 +459,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE"));
+-               return a != null ? a.getValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE"));
++                  resultFuture.complete(a != null ? a.getValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -430,7 +483,7 @@
+    @Override
+    public double getDamageBase() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE")).getBaseValue();
+@@ -441,10 +494,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE"));
+-               return a != null ? a.getBaseValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE"));
++                  resultFuture.complete(a != null ? a.getBaseValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -456,8 +518,8 @@
+    @Override
+    public void setDamage(double value) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setDamage(value));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setDamage(value), null);
+          } else {
+             if (this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ATTACK_DAMAGE")) == null) {
+                try {
+@@ -479,7 +541,7 @@
+    @Override
+    public double getArmor() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR")).getValue();
+@@ -490,10 +552,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR"));
+-               return a != null ? a.getValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR"));
++                  resultFuture.complete(a != null ? a.getValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -505,7 +576,7 @@
+    @Override
+    public double getArmorBase() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR")).getBaseValue();
+@@ -516,10 +587,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR"));
+-               return a != null ? a.getBaseValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR"));
++                  resultFuture.complete(a != null ? a.getBaseValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -531,8 +611,8 @@
+    @Override
+    public void setArmor(double value) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setArmor(value));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setArmor(value), null);
+          } else {
+             if (this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR")) == null) {
+                try {
+@@ -551,7 +631,7 @@
+    @Override
+    public double getArmorToughness() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS")).getValue();
+@@ -562,10 +642,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS"));
+-               return a != null ? a.getValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS"));
++                  resultFuture.complete(a != null ? a.getValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -577,7 +666,7 @@
+    @Override
+    public double getArmorToughnessBase() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS")) == null
+                ? 0.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS")).getBaseValue();
+@@ -588,10 +677,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS"));
+-               return a != null ? a.getBaseValue() : 0.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS"));
++                  resultFuture.complete(a != null ? a.getBaseValue() : 0.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0.0;
+          }
+@@ -603,8 +701,8 @@
+    @Override
+    public void setArmorToughness(double value) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setArmorToughness(value));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setArmorToughness(value), null);
+          } else {
+             if (this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("ARMOR_TOUGHNESS")) == null) {
+                try {
+@@ -625,7 +723,7 @@
+    @Override
+    public double getModelScaleBase() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE")) == null
+                ? 1.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE")).getBaseValue();
+@@ -636,10 +734,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE"));
+-               return a != null ? a.getBaseValue() : 1.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE"));
++                  resultFuture.complete(a != null ? a.getBaseValue() : 1.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 1.0;
+          }
+@@ -651,7 +758,7 @@
+    @Override
+    public double getModelScale() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             return this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE")) == null
+                ? 1.0
+                : this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE")).getValue();
+@@ -662,10 +769,19 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> {
+-               AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE"));
+-               return a != null ? a.getValue() : 1.0;
+-            }).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  AttributeInstance a = this.getEntityAsLiving().getAttribute(BukkitAttribute.getAttribute("SCALE"));
++                  resultFuture.complete(a != null ? a.getValue() : 1.0);
++                  return;
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 1.0;
+          }
+@@ -761,8 +877,8 @@
+    @Override
+    public void setAttributeBaseValue(Attribute attribute, double newValue) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setAttributeBaseValue(attribute, newValue));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setAttributeBaseValue(attribute, newValue), null);
+          } else {
+             if (this.getEntityAsLiving().getAttribute(attribute) == null) {
+                try {
+@@ -787,8 +903,8 @@
+       if (this.isLiving()) {
+          BukkitAttribute bukkitAttribute = BukkitAttribute.get(attributeKey);
+          if (bukkitAttribute != null) {
+-            if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-               Schedulers.of(this.entityRef).run(() -> this.setStatAttributeModifier(attributeKey, statKey, value));
++            if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++               this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setStatAttributeModifier(attributeKey, statKey, value), null);
+             } else {
+                AttributeInstance attribute = this.getEntityAsLiving().getAttribute(bukkitAttribute.getBukkitAttribute());
+                if (attribute == null) {
+@@ -830,8 +946,8 @@
+       if (this.isLiving()) {
+          BukkitAttribute bukkitAttribute = BukkitAttribute.get(attributeKey);
+          if (bukkitAttribute != null) {
+-            if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-               Schedulers.of(this.entityRef).run(() -> this.removeStatAttributeModifier(attributeKey, statKey));
++            if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++               this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.removeStatAttributeModifier(attributeKey, statKey), null);
+             } else {
+                AttributeInstance attribute = this.getEntityAsLiving().getAttribute(bukkitAttribute.getBukkitAttribute());
+                if (attribute != null) {
+@@ -848,8 +964,8 @@
+    @Override
+    public void clearAllStatAttributeModifiers() {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(this::clearAllStatAttributeModifiers);
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.clearAllStatAttributeModifiers(), null);
+          } else {
+             LivingEntity living = this.getEntityAsLiving();
+ 
+@@ -888,34 +1004,26 @@
+          return true;
+       }
+ 
+-      if (ServerVersion.isFolia()) {
+-         if (FoliaHelper.isOwnedByCurrentRegion(entity)) {
+-            entity.remove();
+-            return entity.isDead();
+-         } else {
+-            Schedulers.of(entity).run(() -> entity.remove());
+-            return true;
+-         }
+-      } else if (Bukkit.isPrimaryThread()) {
++      if (Bukkit.isOwnedByCurrentRegion(entity)) {
+          entity.remove();
+          return entity.isDead();
+       } else {
+-         Schedulers.of(entity).run(() -> entity.remove());
++         entity.getScheduler().run(LoaderUtils.getPlugin(), task -> entity.remove(), null);
+          return true;
+       }
+    }
+ 
+    @Override
+    public void setFireTicks(int ticks) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setFireTicks(ticks));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setFireTicks(ticks), null);
+       } else {
+          this.getBukkitEntity().setFireTicks(ticks);
+       }
+    }
+ 
+    public String getCustomName() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getEntityAsLiving().getCustomName();
+       }
+ 
+@@ -924,7 +1032,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getEntityAsLiving().getCustomName()).join();
++         CompletableFuture<String> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getEntityAsLiving().getCustomName());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return null;
+       }
+@@ -933,8 +1051,8 @@
+    @Deprecated
+    @Override
+    public void setPassenger(Entity entity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setPassenger(entity));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setPassenger(entity), null);
+       } else {
+          this.getBukkitEntity().setPassenger(entity);
+       }
+@@ -942,8 +1060,8 @@
+ 
+    @Override
+    public void addPassenger(AbstractEntity entity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().addPassenger(BukkitAdapter.adapt(entity)));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().addPassenger(BukkitAdapter.adapt(entity)), null);
+       } else {
+          this.getBukkitEntity().addPassenger(BukkitAdapter.adapt(entity));
+       }
+@@ -951,7 +1069,7 @@
+ 
+    @Override
+    public Collection<AbstractEntity> getPassengers() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getPassengers().stream().map(entity -> BukkitAdapter.adapt(entity)).toList();
+       }
+ 
+@@ -960,7 +1078,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getPassengers().stream().map(e -> BukkitAdapter.adapt(e)).toList()).join();
++         CompletableFuture<Collection<AbstractEntity>> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getPassengers().stream().map(e -> BukkitAdapter.adapt(e)).toList());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return List.of();
+       }
+@@ -968,8 +1096,8 @@
+ 
+    @Override
+    public void removePassenger(Entity entity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().removePassenger(entity));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().removePassenger(entity), null);
+       } else {
+          this.getBukkitEntity().removePassenger(entity);
+       }
+@@ -977,7 +1105,7 @@
+ 
+    @Override
+    public boolean hasGravity() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().hasGravity();
+       }
+ 
+@@ -986,7 +1114,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().hasGravity()).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().hasGravity());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return true;
+       }
+@@ -994,8 +1132,8 @@
+ 
+    @Override
+    public void setGravity(boolean bool) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setGravity(bool));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setGravity(bool), null);
+       } else {
+          this.getBukkitEntity().setGravity(bool);
+       }
+@@ -1003,13 +1141,23 @@
+ 
+    @Override
+    public boolean hasAI() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return false;
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.isLiving() && this.getEntityAsLiving().hasAI()).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isLiving() && this.getEntityAsLiving().hasAI());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -1020,12 +1168,12 @@
+ 
+    @Override
+    public void setAI(boolean bool) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             if (this.isLiving()) {
+                this.getEntityAsLiving().setAI(bool);
+             }
+-         });
++         }, null);
+       } else {
+          if (this.isLiving()) {
+             this.getEntityAsLiving().setAI(bool);
+@@ -1035,13 +1183,23 @@
+ 
+    @Override
+    public boolean isAware() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return false;
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.isMob() && this.getEntityAsMob().isAware()).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isMob() && this.getEntityAsMob().isAware());
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -1052,12 +1210,12 @@
+ 
+    @Override
+    public void setAware(boolean bool) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             if (this.isMob()) {
+                this.getEntityAsMob().setAware(bool);
+             }
+-         });
++         }, null);
+       } else {
+          if (this.isMob()) {
+             this.getEntityAsMob().setAware(bool);
+@@ -1067,19 +1225,26 @@
+ 
+    @Override
+    public AbstractLocation getEyeLocation() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return BukkitAdapter.adapt(this.getBukkitEntity().getLocation());
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef)
+-               .supply(
+-                  () -> this.isLiving()
++            CompletableFuture<AbstractLocation> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isLiving()
+                      ? BukkitAdapter.adapt(this.getEntityAsLiving().getEyeLocation())
+                      : BukkitAdapter.adapt(this.getBukkitEntity().getLocation())
+-               )
+-               .join();
++               );
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return BukkitAdapter.adapt(this.getBukkitEntity().getLocation());
+          }
+@@ -1090,13 +1255,23 @@
+ 
+    @Override
+    public double getEyeHeight() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return 1.62;
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.isLiving() ? this.getEntityAsLiving().getEyeHeight() : 0.0).join();
++            CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isLiving() ? this.getEntityAsLiving().getEyeHeight() : 0.0);
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 1.62;
+          }
+@@ -1107,7 +1282,7 @@
+ 
+    @Override
+    public double getHeight() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getHeight();
+       }
+ 
+@@ -1116,7 +1291,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getHeight()).join();
++         CompletableFuture<Double> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getHeight());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 1.8;
+       }
+@@ -1145,13 +1330,23 @@
+ 
+    @Override
+    public AbstractEntity getTarget() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return null;
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.isCreature() ? BukkitAdapter.adapt(this.getEntityAsCreature().getTarget()) : null).join();
++            CompletableFuture<AbstractEntity> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isCreature() ? BukkitAdapter.adapt(this.getEntityAsCreature().getTarget()) : null);
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return null;
+          }
+@@ -1164,8 +1359,8 @@
+ 
+    @Override
+    public void setTarget(AbstractEntity target) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             if (this.entityRef instanceof Mob mobx) {
+                if (target == null) {
+                   mobx.setTarget(null);
+@@ -1173,7 +1368,7 @@
+                   mobx.setTarget(lt);
+                }
+             }
+-         });
++         }, null);
+       } else {
+          if (this.entityRef instanceof Mob mob) {
+             if (target == null) {
+@@ -1187,7 +1382,7 @@
+ 
+    @Override
+    public AbstractEntity getPassenger() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          Entity e = this.getBukkitEntity().getPassenger();
+          return e != null ? BukkitAdapter.adapt(e) : null;
+       }
+@@ -1197,10 +1392,19 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> {
+-            Entity ex = this.getBukkitEntity().getPassenger();
+-            return ex != null ? BukkitAdapter.adapt(ex) : null;
+-         }).join();
++         CompletableFuture<AbstractEntity> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               Entity ex = this.getBukkitEntity().getPassenger();
++               resultFuture.complete(ex != null ? BukkitAdapter.adapt(ex) : null);
++               return;
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return null;
+       }
+@@ -1208,7 +1412,7 @@
+ 
+    @Override
+    public AbstractEntity getVehicle() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          Entity e = this.getBukkitEntity().getVehicle();
+          return e != null ? BukkitAdapter.adapt(e) : null;
+       }
+@@ -1218,10 +1422,19 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> {
+-            Entity ex = this.getBukkitEntity().getVehicle();
+-            return ex != null ? BukkitAdapter.adapt(ex) : null;
+-         }).join();
++         CompletableFuture<AbstractEntity> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               Entity ex = this.getBukkitEntity().getVehicle();
++               resultFuture.complete(ex != null ? BukkitAdapter.adapt(ex) : null);
++               return;
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return null;
+       }
+@@ -1229,8 +1442,8 @@
+ 
+    @Override
+    public boolean leaveVehicle() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().leaveVehicle());
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().leaveVehicle(), null);
+          return true;
+       } else {
+          return this.getBukkitEntity().leaveVehicle();
+@@ -1239,8 +1452,8 @@
+ 
+    @Override
+    public void eject() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().eject());
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().eject(), null);
+       } else {
+          this.getBukkitEntity().eject();
+       }
+@@ -1250,7 +1463,7 @@
+    public String getName() {
+       if (this.isPlayer()) {
+          return this.getEntityAsPlayer().getName();
+-      } else if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      } else if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getType().name();
+       } else if (this.getBukkitEntity().getCustomName() != null) {
+          return this.getBukkitEntity().getCustomName();
+@@ -1271,8 +1484,8 @@
+ 
+    @Override
+    public boolean damage(float damage) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getEntityAsLiving().damage(damage));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsLiving().damage(damage), null);
+          return true;
+       } else {
+          this.getEntityAsLiving().damage(damage);
+@@ -1282,8 +1495,8 @@
+ 
+    @Override
+    public boolean damage(float damage, AbstractEntity source) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getEntityAsLiving().damage(damage, source.getBukkitEntity()));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsLiving().damage(damage, source.getBukkitEntity()), null);
+          return true;
+       } else {
+          this.getEntityAsLiving().damage(damage, source.getBukkitEntity());
+@@ -1293,8 +1506,8 @@
+ 
+    @Override
+    public void setPassenger(AbstractEntity entity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setPassenger(BukkitAdapter.adapt(entity)));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setPassenger(BukkitAdapter.adapt(entity)), null);
+       } else {
+          this.getBukkitEntity().setPassenger(BukkitAdapter.adapt(entity));
+       }
+@@ -1317,12 +1530,12 @@
+ 
+    @Override
+    public void setNoDamageTicks(int ticks) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             if (this.isLiving()) {
+                ((LivingEntity)this.getBukkitEntity()).setNoDamageTicks(ticks);
+             }
+-         });
++         }, null);
+       } else {
+          if (this.isLiving()) {
+             ((LivingEntity)this.getBukkitEntity()).setNoDamageTicks(ticks);
+@@ -1332,13 +1545,23 @@
+ 
+    @Override
+    public int getNoDamageTicks() {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          if (Bukkit.isPrimaryThread()) {
+             return 0;
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> this.isLiving() ? ((LivingEntity)this.getBukkitEntity()).getNoDamageTicks() : 0).join();
++            CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(this.isLiving() ? ((LivingEntity)this.getBukkitEntity()).getNoDamageTicks() : 0);
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return 0;
+          }
+@@ -1370,7 +1593,7 @@
+ 
+    @Override
+    public boolean isGliding() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return ((LivingEntity)this.getBukkitEntity()).isGliding();
+       }
+ 
+@@ -1379,7 +1602,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> ((LivingEntity)this.getBukkitEntity()).isGliding()).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(((LivingEntity)this.getBukkitEntity()).isGliding());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return false;
+       }
+@@ -1387,9 +1620,9 @@
+ 
+    @Override
+    public void addPotionEffect(AbstractPotionEffect effect) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          PotionEffect bukkitEffect = ((BukkitPotionEffect)effect).toBukkitEffect();
+-         Schedulers.of(this.entityRef).run(() -> this.getEntityAsLiving().addPotionEffect(bukkitEffect));
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsLiving().addPotionEffect(bukkitEffect), null);
+       } else {
+          PotionEffect bukkitEffect = ((BukkitPotionEffect)effect).toBukkitEffect();
+          this.getEntityAsLiving().addPotionEffect(bukkitEffect);
+@@ -1398,9 +1631,9 @@
+ 
+    @Override
+    public void removePotionEffect(String type) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          PotionEffectType bukkitEffectType = BukkitPotionEffect.getEffectType(type);
+-         Schedulers.of(this.entityRef).run(() -> this.getEntityAsLiving().removePotionEffect(bukkitEffectType));
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsLiving().removePotionEffect(bukkitEffectType), null);
+       } else {
+          PotionEffectType bukkitEffectType = BukkitPotionEffect.getEffectType(type);
+          this.getEntityAsLiving().removePotionEffect(bukkitEffectType);
+@@ -1409,9 +1642,9 @@
+ 
+    @Override
+    public void removePotionEffectType(AbstractPotionEffect effect) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          PotionEffectType bukkitEffectType = ((BukkitPotionEffect)effect).getEffect().getType();
+-         Schedulers.of(this.entityRef).run(() -> this.getEntityAsLiving().removePotionEffect(bukkitEffectType));
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getEntityAsLiving().removePotionEffect(bukkitEffectType), null);
+       } else {
+          PotionEffectType bukkitEffectType = ((BukkitPotionEffect)effect).getEffect().getType();
+          this.getEntityAsLiving().removePotionEffect(bukkitEffectType);
+@@ -1426,7 +1659,7 @@
+    @Override
+    public boolean hasPotionEffect(String type, RangedDouble level, RangedDouble duration) {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             LivingEntity e = (LivingEntity)this.getBukkitEntity();
+             PotionEffectType potiontype = BukkitPotionEffect.getEffectType(type);
+             if (!e.hasPotionEffect(potiontype)) {
+@@ -1450,20 +1683,31 @@
+             }
+ 
+             try {
+-               return Schedulers.of(this.entityRef).supply(() -> {
+-                  LivingEntity le = (LivingEntity)this.getBukkitEntity();
+-                  PotionEffectType pt = BukkitPotionEffect.getEffectType(type);
+-                  if (!le.hasPotionEffect(pt)) {
+-                     return false;
+-                  } else {
+-                     PotionEffect pe = le.getPotionEffect(pt);
+-                     if (duration != null && !duration.equals(pe.getDuration())) {
+-                        return false;
++               CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++               if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++                  try {
++                     LivingEntity le = (LivingEntity)this.getBukkitEntity();
++                     PotionEffectType pt = BukkitPotionEffect.getEffectType(type);
++                     if (!le.hasPotionEffect(pt)) {
++                        resultFuture.complete(false);
++                        return;
+                      } else {
+-                        return level != null && !level.equals(pe.getAmplifier()) ? false : true;
++                        PotionEffect pe = le.getPotionEffect(pt);
++                        if (duration != null && !duration.equals(pe.getDuration())) {
++                           resultFuture.complete(false);
++                           return;
++                        } else {
++                           resultFuture.complete(level != null && !level.equals(pe.getAmplifier()) ? false : true);
++                           return;
++                        }
+                      }
++                  } catch (Throwable t) {
++                     resultFuture.completeExceptionally(t);
+                   }
+-               }).join();
++               }, null) == null) {
++                  resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++               }
++               return resultFuture.join();
+             } catch (Exception e) {
+                return false;
+             }
+@@ -1476,7 +1720,7 @@
+    @Override
+    public boolean hasPotionEffect() {
+       if (this.isLiving()) {
+-         if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++         if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+             LivingEntity e = (LivingEntity)this.getBukkitEntity();
+             return e.getActivePotionEffects().size() > 0;
+          }
+@@ -1486,7 +1730,17 @@
+          }
+ 
+          try {
+-            return Schedulers.of(this.entityRef).supply(() -> ((LivingEntity)this.getBukkitEntity()).getActivePotionEffects().size() > 0).join();
++            CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++            if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++               try {
++                  resultFuture.complete(((LivingEntity)this.getBukkitEntity()).getActivePotionEffects().size() > 0);
++               } catch (Throwable t) {
++                  resultFuture.completeExceptionally(t);
++               }
++            }, null) == null) {
++               resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++            }
++            return resultFuture.join();
+          } catch (Exception e) {
+             return false;
+          }
+@@ -1497,13 +1751,13 @@
+ 
+    @Override
+    public boolean hasScoreboardTag(String tag) {
+-      return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef) ? false : this.getBukkitEntity().getScoreboardTags().contains(tag);
++      return Bukkit.isOwnedByCurrentRegion(this.entityRef) && this.getBukkitEntity().getScoreboardTags().contains(tag);
+    }
+ 
+    @Override
+    public void addScoreboardTag(String tag) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().addScoreboardTag(tag));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().addScoreboardTag(tag), null);
+       } else {
+          this.getBukkitEntity().addScoreboardTag(tag);
+       }
+@@ -1511,15 +1765,15 @@
+ 
+    @Override
+    public void removeScoreboardTag(String tag) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().removeScoreboardTag(tag));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().removeScoreboardTag(tag), null);
+       } else {
+          this.getBukkitEntity().removeScoreboardTag(tag);
+       }
+    }
+ 
+    private ItemStack getEquipmentItemSafe(EquipmentSlot slot) {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          EntityEquipment equip = this.getEntityAsLiving().getEquipment();
+          return equip != null ? equip.getItem(slot) : null;
+       }
+@@ -1529,23 +1783,32 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> {
+-            EntityEquipment equipx = this.getEntityAsLiving().getEquipment();
+-            return equipx != null ? equipx.getItem(slot) : null;
+-         }).join();
++         CompletableFuture<ItemStack> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               EntityEquipment equipx = this.getEntityAsLiving().getEquipment();
++               resultFuture.complete(equipx != null ? equipx.getItem(slot) : null);
++               return;
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return null;
+       }
+    }
+ 
+    private void setEquipmentItemSafe(EquipmentSlot slot, AbstractItemStack item) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> {
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
+             EntityEquipment equipx = this.getEntityAsLiving().getEquipment();
+             if (equipx != null) {
+                equipx.setItem(slot, BukkitAdapter.adapt(item));
+             }
+-         });
++         }, null);
+       } else {
+          EntityEquipment equip = this.getEntityAsLiving().getEquipment();
+          if (equip != null) {
+@@ -1663,8 +1926,8 @@
+    @Override
+    public void setMovementSpeed(double speed) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setMovementSpeed(speed));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setMovementSpeed(speed), null);
+          } else {
+             LivingEntity le = (LivingEntity)this.getBukkitEntity();
+             le.getAttribute(BukkitAttribute.MOVEMENT_SPEED.getBukkitAttribute()).setBaseValue(speed);
+@@ -1675,8 +1938,8 @@
+    @Override
+    public void setFlyingSpeed(double speed) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setFlyingSpeed(speed));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setFlyingSpeed(speed), null);
+          } else {
+             LivingEntity le = (LivingEntity)this.getBukkitEntity();
+             le.getAttribute(BukkitAttribute.FLYING_SPEED.getBukkitAttribute()).setBaseValue(speed);
+@@ -1687,8 +1950,8 @@
+    @Override
+    public void setFollowRange(double speed) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setFollowRange(speed));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setFollowRange(speed), null);
+          } else {
+             LivingEntity le = (LivingEntity)this.getBukkitEntity();
+             le.getAttribute(BukkitAttribute.FOLLOW_RANGE.getBukkitAttribute()).setBaseValue(speed);
+@@ -1699,8 +1962,8 @@
+    @Override
+    public void setAttackSpeed(double speed) {
+       if (this.isLiving()) {
+-         if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-            Schedulers.of(this.entityRef).run(() -> this.setAttackSpeed(speed));
++         if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++            this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setAttackSpeed(speed), null);
+          } else {
+             LivingEntity le = (LivingEntity)this.getBukkitEntity();
+             AttributeInstance attribute = le.getAttribute(BukkitAttribute.ATTACK_SPEED.getBukkitAttribute());
+@@ -1724,7 +1987,7 @@
+          return 0;
+       }
+ 
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getLuckInternal();
+       }
+ 
+@@ -1733,7 +1996,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getLuckInternal()).join();
++         CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getLuckInternal());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 0;
+       }
+@@ -1782,7 +2055,7 @@
+          return 0;
+       }
+ 
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getEnchantmentLevelInternal(enchant);
+       }
+ 
+@@ -1791,7 +2064,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getEnchantmentLevelInternal(enchant)).join();
++         CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getEnchantmentLevelInternal(enchant));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 0;
+       }
+@@ -1835,7 +2118,7 @@
+          return 0;
+       }
+ 
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          LivingEntity le = (LivingEntity)this.getBukkitEntity();
+          return le.getEquipment().getItemInMainHand().getEnchantmentLevel(enchant);
+       }
+@@ -1845,10 +2128,19 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> {
+-            LivingEntity lex = (LivingEntity)this.getBukkitEntity();
+-            return lex.getEquipment().getItemInMainHand().getEnchantmentLevel(enchant);
+-         }).join();
++         CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               LivingEntity lex = (LivingEntity)this.getBukkitEntity();
++               resultFuture.complete(lex.getEquipment().getItemInMainHand().getEnchantmentLevel(enchant));
++               return;
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 0;
+       }
+@@ -1856,8 +2148,8 @@
+ 
+    @Override
+    public void setMetadata(String key, Object value) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.setMetadata(key, value));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.setMetadata(key, value), null);
+       } else {
+          if (this.meg().isPresent()) {
+             AbstractModelEngineSupport meg = this.meg().get();
+@@ -1877,7 +2169,7 @@
+ 
+    @Override
+    public boolean hasMetadata(String key) {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          Entity e = this.getBukkitEntity();
+          return e.hasMetadata(key) || this.meg().map(meg -> {
+             if (meg.isSubHitbox(this.getUniqueId())) {
+@@ -1896,7 +2188,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().hasMetadata(key)).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().hasMetadata(key));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return false;
+       }
+@@ -1904,8 +2206,8 @@
+ 
+    @Override
+    public void removeMetadata(String key) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.removeMetadata(key));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.removeMetadata(key), null);
+       } else {
+          if (this.meg().isPresent()) {
+             AbstractModelEngineSupport meg = this.meg().get();
+@@ -1924,7 +2226,7 @@
+ 
+    @Override
+    public synchronized boolean isLoaded() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          Entity e = this.getBukkitEntity();
+          return e.getLocation().getChunk().isLoaded();
+       }
+@@ -1934,7 +2236,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getLocation().getChunk().isLoaded()).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getLocation().getChunk().isLoaded());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return false;
+       }
+@@ -1942,7 +2254,7 @@
+ 
+    @Override
+    public Optional<Object> getMetadata(String key) {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getMetadataInternal(key);
+       }
+ 
+@@ -1951,7 +2263,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getMetadataInternal(key)).join();
++         CompletableFuture<Optional<Object>> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getMetadataInternal(key));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return Optional.empty();
+       }
+@@ -1990,7 +2312,7 @@
+          return new AbstractVector(0, 0, 0);
+       }
+ 
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return BukkitAdapter.adapt(e.getVelocity());
+       }
+ 
+@@ -1999,7 +2321,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> BukkitAdapter.adapt(e.getVelocity())).join();
++         CompletableFuture<AbstractVector> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(BukkitAdapter.adapt(e.getVelocity()));
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception ex) {
+          return new AbstractVector(0, 0, 0);
+       }
+@@ -2007,8 +2339,8 @@
+ 
+    @Override
+    public void setVelocity(AbstractVector velocity) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setVelocity(BukkitAdapter.adapt(velocity)));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setVelocity(BukkitAdapter.adapt(velocity)), null);
+       } else {
+          Entity e = this.getBukkitEntity();
+          Vector v = BukkitAdapter.adapt(velocity);
+@@ -2023,7 +2355,7 @@
+ 
+    @Override
+    public boolean isOnGround() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().isOnGround();
+       }
+ 
+@@ -2032,7 +2364,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().isOnGround()).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().isOnGround());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return false;
+       }
+@@ -2040,8 +2382,8 @@
+ 
+    @Override
+    public void setFreezingTicks(int i) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setFreezeTicks(i));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setFreezeTicks(i), null);
+       } else {
+          this.getBukkitEntity().setFreezeTicks(i);
+       }
+@@ -2049,7 +2391,7 @@
+ 
+    @Override
+    public boolean isFreezing() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getFreezeTicks() > 0;
+       }
+ 
+@@ -2058,7 +2400,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getFreezeTicks() > 0).join();
++         CompletableFuture<Boolean> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getFreezeTicks() > 0);
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return false;
+       }
+@@ -2066,7 +2418,7 @@
+ 
+    @Override
+    public int getFreezingTicks() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getFreezeTicks();
+       }
+ 
+@@ -2075,7 +2427,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getFreezeTicks()).join();
++         CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getFreezeTicks());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 0;
+       }
+@@ -2083,7 +2445,7 @@
+ 
+    @Override
+    public int getMaxFreezingTicks() {
+-      if (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
++      if (Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
+          return this.getBukkitEntity().getMaxFreezeTicks();
+       }
+ 
+@@ -2092,7 +2454,17 @@
+       }
+ 
+       try {
+-         return Schedulers.of(this.entityRef).supply(() -> this.getBukkitEntity().getMaxFreezeTicks()).join();
++         CompletableFuture<Integer> resultFuture = new CompletableFuture<>();
++         if (this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> {
++            try {
++               resultFuture.complete(this.getBukkitEntity().getMaxFreezeTicks());
++            } catch (Throwable t) {
++               resultFuture.completeExceptionally(t);
++            }
++         }, null) == null) {
++            resultFuture.completeExceptionally(new IllegalStateException("Entity is retired"));
++         }
++         return resultFuture.join();
+       } catch (Exception e) {
+          return 0;
+       }
+@@ -2100,8 +2472,8 @@
+ 
+    @Override
+    public void setSavesToDisk(boolean b) {
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(this.entityRef)) {
+-         Schedulers.of(this.entityRef).run(() -> this.getBukkitEntity().setPersistent(b));
++      if (!Bukkit.isOwnedByCurrentRegion(this.entityRef)) {
++         this.entityRef.getScheduler().run(LoaderUtils.getPlugin(), task -> this.getBukkitEntity().setPersistent(b), null);
+       } else {
+          this.getBukkitEntity().setPersistent(b);
+       }

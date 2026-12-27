@@ -1,0 +1,58 @@
+Subject: FieldOfViewCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/FieldOfViewCondition.java b/io/lumine/mythic/core/skills/conditions/all/FieldOfViewCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/FieldOfViewCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/FieldOfViewCondition.java
+@@ -6,13 +6,12 @@
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityComparisonCondition;
+ import io.lumine.mythic.api.skills.conditions.IEntityLocationComparisonCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import org.bukkit.Bukkit;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(
+    author = "Ashijin",
+@@ -36,21 +35,25 @@
+ 
+    @Override
+    public boolean check(AbstractEntity entity, AbstractEntity target) {
+-      return !ServerVersion.isFolia()
+-            || entity.getBukkitEntity() == null
++      if (entity.getBukkitEntity() == null
+             || target.getBukkitEntity() == null
+-            || Bukkit.isPrimaryThread() && FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())
+-         ? this.checkLogic(entity, target.getEyeLocation().toVector())
+-         : Schedulers.of(entity.getBukkitEntity()).supply(() -> this.checkLogic(entity, target.getEyeLocation().toVector())).join();
++            || Bukkit.isPrimaryThread() && Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++         return this.checkLogic(entity, target.getEyeLocation().toVector());
++      }
++      CompletableFuture<Boolean> future = new CompletableFuture<>();
++      entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkLogic(entity, target.getEyeLocation().toVector())), null);
++      return future.join();
+    }
+ 
+    @Override
+    public boolean check(AbstractEntity entity, AbstractLocation target) {
+-      return !ServerVersion.isFolia()
+-            || entity.getBukkitEntity() == null
+-            || Bukkit.isPrimaryThread() && FoliaHelper.isOwnedByCurrentRegion(entity.getBukkitEntity())
+-         ? this.checkLogic(entity, target.toVector())
+-         : Schedulers.of(entity.getBukkitEntity()).supply(() -> this.checkLogic(entity, target.toVector())).join();
++      if (entity.getBukkitEntity() == null
++            || Bukkit.isPrimaryThread() && Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++         return this.checkLogic(entity, target.toVector());
++      }
++      CompletableFuture<Boolean> future = new CompletableFuture<>();
++      entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkLogic(entity, target.toVector())), null);
++      return future.join();
+    }
+ 
+    private boolean checkLogic(AbstractEntity entity, AbstractVector targetVector) {

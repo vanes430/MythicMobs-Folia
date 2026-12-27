@@ -1,0 +1,60 @@
+Subject: GiveItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/GiveItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/GiveItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/GiveItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/GiveItemMechanic.java
+@@ -13,7 +13,7 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitItemStack;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.Drop;
+ import io.lumine.mythic.core.drops.DropMetadataImpl;
+ import io.lumine.mythic.core.drops.DropTable;
+@@ -34,6 +34,7 @@
+ import java.util.List;
+ import java.util.Optional;
+ import javax.annotation.Nullable;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.block.Block;
+ import org.bukkit.entity.Player;
+@@ -94,7 +95,12 @@
+          PlaceholderContext context = PlaceholderContext.of(data, target, null, null, null);
+          if (this.getVariable(context) instanceof ItemVariable itemV) {
+             ItemStack stack = itemV.get().getItemStack();
+-            Schedulers.runOnRegion(target.getBukkitEntity(), () -> BukkitAdapter.adapt(target.asPlayer()).getInventory().addItem(new ItemStack[]{stack}));
++            Runnable addItem = () -> BukkitAdapter.adapt(target.asPlayer()).getInventory().addItem(new ItemStack[]{stack});
++            if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++               addItem.run();
++            } else {
++               target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> addItem.run(), null);
++            }
+          }
+       }
+ 
+@@ -104,7 +110,12 @@
+ 
+       LootBag loot = this.getLoot(PlaceholderContext.of(data, target, null, null, null));
+       if (target.isPlayer()) {
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> loot.give(target.asPlayer(), false));
++         Runnable giveLoot = () -> loot.give(target.asPlayer(), false);
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            giveLoot.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> giveLoot.run(), null);
++         }
+       }
+ 
+       if (this.doFakeLooting) {
+@@ -132,7 +143,7 @@
+                ItemStack stack = ((BukkitItemStack)((VanillaItemDrop)drop).getDrop(new DropMetadataImpl(data.getCaster(), target, data, null), amount))
+                   .getItemStack();
+                int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, data.getOrigin());
+-               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
+             }
+          }
+       }

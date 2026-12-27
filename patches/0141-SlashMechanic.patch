@@ -1,0 +1,70 @@
+Subject: SlashMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SlashMechanic.java b/io/lumine/mythic/core/skills/mechanics/SlashMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SlashMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SlashMechanic.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.skills.mechanics;
+ 
++import org.bukkit.Bukkit;
+ import com.google.common.collect.Lists;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+@@ -14,10 +15,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderDuration;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -31,6 +30,7 @@
+ import java.util.HashSet;
+ import java.util.List;
+ import java.util.Optional;
++import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.stream.Collectors;
+ import org.bukkit.util.BoundingBox;
+@@ -254,12 +254,21 @@
+ 
+          for (List<AbstractLocation> partition : partitions) {
+             int locationSize = locations.size();
+-            Schedulers.async().runLater(() -> {
+-               for (AbstractLocation abstractLocationx : partition) {
+-                  this.executePoint(abstractLocationx, context, (double)count.get() / (locationSize - 1));
+-                  count.getAndIncrement();
+-               }
+-            }, delay);
++            if (delay <= 0) {
++               Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), scheduledTask -> {
++                  for (AbstractLocation partitionLocation : partition) {
++                     this.executePoint(partitionLocation, context, (double)count.get() / (locationSize - 1));
++                     count.getAndIncrement();
++                  }
++               });
++            } else {
++               Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
++                  for (AbstractLocation partitionLocation : partition) {
++                     this.executePoint(partitionLocation, context, (double)count.get() / (locationSize - 1));
++                     count.getAndIncrement();
++                  }
++               }, delay * 50L, TimeUnit.MILLISECONDS);
++            }
+             delay++;
+          }
+       } else {
+@@ -365,7 +374,7 @@
+       for (AbstractEntity p : this.getPlugin().getVolatileCodeHandler().getWorldHandler().getEntitiesNearLocation(vector, radius)) {
+          if (!this.seenEntities.contains(p)
+             && !p.getUniqueId().equals(context.meta().getCaster().getEntity().getUniqueId())
+-            && (!ServerVersion.isFolia() || FoliaHelper.isOwnedByCurrentRegion(p.getBukkitEntity()))
++            && Bukkit.isOwnedByCurrentRegion(p.getBukkitEntity())
+             && this.getBoundingBox(vector, radius).overlaps(p.getBukkitEntity().getBoundingBox())
+             && this.entityPassesConditions(context, p)) {
+             this.seenEntities.add(p);

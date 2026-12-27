@@ -1,0 +1,75 @@
+Subject: VolatileBlockHandlerImpl
+
+---
+diff --git a/io/lumine/mythic/core/volatilecode/v26_1/VolatileBlockHandlerImpl.java b/io/lumine/mythic/core/volatilecode/v26_1/VolatileBlockHandlerImpl.java
+--- a/io/lumine/mythic/core/volatilecode/v26_1/VolatileBlockHandlerImpl.java
++++ b/io/lumine/mythic/core/volatilecode/v26_1/VolatileBlockHandlerImpl.java
+@@ -11,7 +11,7 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitBlock;
+ import io.lumine.mythic.bukkit.utils.Players;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.reflection.Reflector;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.volatilecode.VolatileCodeEnabled_v26_1;
+@@ -24,6 +24,7 @@
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Map.Entry;
++import java.util.concurrent.TimeUnit;
+ import net.minecraft.core.BlockPos;
+ import net.minecraft.core.Direction;
+ import net.minecraft.core.SectionPos;
+@@ -167,11 +168,16 @@
+          pbd.setPowered(true);
+          block.setBlockData(pbd);
+          this.applyPhysics(block);
+-         Schedulers.of(l).runLater(() -> {
++         Runnable unpower = () -> {
+             pbd.setPowered(false);
+             block.setBlockData(pbd);
+             this.applyPhysics(block);
+-         }, duration);
++         };
++         if (duration <= 0L) {
++            Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), l, unpower);
++         } else {
++            Bukkit.getRegionScheduler().runDelayed(LoaderUtils.getPlugin(), l, task -> unpower.run(), duration);
++         }
+       }
+    }
+ 
+@@ -244,7 +250,12 @@
+ 
+          for (ServerPlayer p : nmsWorld.getPlayers(sp -> sp.level().equals(nmsWorld))) {
+             p.connection.send(addBundle);
+-            Schedulers.async().runLater(() -> p.connection.send(removeBundle), duration);
++            if (duration <= 0) {
++               Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> p.connection.send(removeBundle));
++            } else {
++               Bukkit.getAsyncScheduler()
++                  .runDelayed(LoaderUtils.getPlugin(), task -> p.connection.send(removeBundle), duration * 50L, TimeUnit.MILLISECONDS);
++            }
+          }
+       } catch (Exception | Error ex) {
+          ex.printStackTrace();
+@@ -270,11 +281,16 @@
+       ClientboundBlockUpdatePacket packetBlockBye2 = new ClientboundBlockUpdatePacket(blockMovedPosition, airState);
+       ClientboundBlockUpdatePacket packetBlockBye3 = new ClientboundBlockUpdatePacket(blockFakeHeadPosition, fakeHeadState);
+       ClientboundBundlePacket bundle = new ClientboundBundlePacket(List.of(packetBlock, packetPush, packetBlockBye1, packetBlockBye2, packetBlockBye3));
+-      Schedulers.ensureAsync(() -> {
++      Runnable broadcastBundle = () -> {
+          for (Player player : Players.all()) {
+             ((CraftPlayer)player).getHandle().connection.send(bundle);
+          }
+-      });
++      };
++      if (Bukkit.isPrimaryThread()) {
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> broadcastBundle.run());
++      } else {
++         broadcastBundle.run();
++      }
+       return this.moveBlocks(world, blockMovingPosition, movingDirection, true);
+    }
+ 

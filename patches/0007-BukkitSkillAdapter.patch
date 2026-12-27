@@ -1,0 +1,47 @@
+Subject: BukkitSkillAdapter
+
+---
+diff --git a/io/lumine/mythic/bukkit/adapters/BukkitSkillAdapter.java b/io/lumine/mythic/bukkit/adapters/BukkitSkillAdapter.java
+--- a/io/lumine/mythic/bukkit/adapters/BukkitSkillAdapter.java
++++ b/io/lumine/mythic/bukkit/adapters/BukkitSkillAdapter.java
+@@ -11,9 +11,9 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicDamageEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.mechanics.ShootFireballMechanic;
+@@ -421,11 +421,11 @@
+          }
+       }
+ 
+-      Schedulers.of(loc).runLater(() -> {
++      Bukkit.getRegionScheduler().runDelayed(LoaderUtils.getPlugin(), loc, task -> {
+          for (int ix = 0; ix < items.length; ix++) {
+             items[ix].remove();
+          }
+-      }, duration);
++      }, Math.max(1, duration));
+    }
+ 
+    @Override
+@@ -492,13 +492,13 @@
+             arrowList.add(a);
+          }
+ 
+-         Schedulers.of(target).runLater(() -> {
++         Bukkit.getRegionScheduler().runDelayed(LoaderUtils.getPlugin(), target, task -> {
+             for (Arrow ax : arrowList) {
+                ax.remove();
+             }
+ 
+             arrowList.clear();
+-         }, removeDelay);
++         }, Math.max(1, removeDelay));
+       }
+    }
+ 

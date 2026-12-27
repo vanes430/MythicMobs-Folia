@@ -1,0 +1,79 @@
+Subject: RedisImpl
+
+---
+diff --git a/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java b/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
+--- a/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
++++ b/io/lumine/mythic/bukkit/utils/network/messaging/redis/RedisImpl.java
+@@ -1,16 +1,15 @@
+ package io.lumine.mythic.bukkit.utils.network.messaging.redis;
+ 
+ import com.google.common.reflect.TypeToken;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.logging.Log;
+ import io.lumine.mythic.bukkit.utils.network.messaging.AbstractMessenger;
+ import io.lumine.mythic.bukkit.utils.network.messaging.Channel;
+ import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.BinaryJedisPubSub;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.Jedis;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.JedisPool;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.JedisPoolConfig;
+-import io.lumine.mythic.bukkit.utils.redis.jedis.exceptions.JedisExhaustedPoolException;
++import redis.clients.jedis.BinaryJedisPubSub;
++import redis.clients.jedis.Jedis;
++import redis.clients.jedis.JedisPool;
++import redis.clients.jedis.JedisPoolConfig;
++import redis.clients.jedis.exceptions.JedisExhaustedPoolException;
+ import io.lumine.mythic.bukkit.utils.terminable.composite.CompositeTerminable;
+ import java.lang.Thread.State;
+ import java.lang.management.ManagementFactory;
+@@ -19,7 +18,9 @@
+ import java.nio.charset.StandardCharsets;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.TimeUnit;
+ import javax.annotation.Nonnull;
++import org.bukkit.Bukkit;
+ 
+ public class RedisImpl implements Redis {
+    private final String serverName;
+@@ -51,11 +52,18 @@
+       Log.info("Redis Pool Initialized....");
+       this.openMessagingChannel("NETWORK.*");
+       this.openMessagingChannel(serverName + ".*");
+-      Schedulers.async().runRepeating(() -> {
+-         int active = this.pool.getNumActive();
+-         int idle = this.pool.getNumIdle();
+-         int total = active + idle;
+-      }, 1200L, 1200L);
++      Bukkit.getAsyncScheduler()
++         .runAtFixedRate(
++            LoaderUtils.getPlugin(),
++            task -> {
++               int active = this.pool.getNumActive();
++               int idle = this.pool.getNumIdle();
++               int total = active + idle;
++            },
++            Math.max(1L, 1200L) * 50L,
++            1200L * 50L,
++            TimeUnit.MILLISECONDS
++         );
+       LoaderUtils.getPlugin().provideService(Redis.class, this);
+       this.messenger = new AbstractMessenger(serverName, (channel, message) -> {
+          try (Jedis j = this.pool.getResource()) {
+@@ -91,14 +99,14 @@
+    }
+ 
+    private void openMessagingChannel(String channel) {
+-      Schedulers.async().run(() -> {
++      Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+          while (!this.closed) {
+             try (Jedis j = this.pool.getResource()) {
+                Log.info("Opening messaging channel for " + channel + " class communications.");
+                j.psubscribe(this.listener, channel.getBytes(StandardCharsets.UTF_8));
+             }
+          }
+-      }).bindWith(this.registry);
++      });
+    }
+ 
+    public static String crunchifyGenerateThreadDump() {

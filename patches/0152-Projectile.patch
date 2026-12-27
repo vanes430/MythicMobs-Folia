@@ -1,0 +1,313 @@
+Subject: Projectile
+
+---
+diff --git a/io/lumine/mythic/core/skills/projectiles/Projectile.java b/io/lumine/mythic/core/skills/projectiles/Projectile.java
+--- a/io/lumine/mythic/core/skills/projectiles/Projectile.java
++++ b/io/lumine/mythic/core/skills/projectiles/Projectile.java
+@@ -1,5 +1,6 @@
+ package io.lumine.mythic.core.skills.projectiles;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.adapters.AbstractLocation;
+ import io.lumine.mythic.api.adapters.AbstractPlayer;
+@@ -17,17 +18,13 @@
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+ import io.lumine.mythic.bukkit.events.MythicProjectileHitEvent;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.events.Subscription;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.numbers.AngleUnit;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
+-import io.lumine.mythic.bukkit.utils.promise.Promise;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableConsumer;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+@@ -37,6 +34,7 @@
+ import io.lumine.mythic.core.skills.projectiles.bullet.MEGBullet;
+ import io.lumine.mythic.core.skills.variables.VariableRegistry;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import it.unimi.dsi.fastutil.objects.Object2LongMaps;
+ import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+@@ -53,7 +51,7 @@
+ import java.util.Set;
+ import java.util.UUID;
+ import java.util.concurrent.ConcurrentHashMap;
+-import lombok.Generated;
++import java.util.concurrent.atomic.AtomicInteger;
+ import org.bukkit.FluidCollisionMode;
+ import org.bukkit.Location;
+ import org.bukkit.Particle;
+@@ -448,19 +446,18 @@
+       return uniform ? boneId : null;
+    }
+ 
+-   @Generated
+    public int getTickInterpolation() {
+       return this.tickInterpolation;
+    }
+ 
+-   @Generated
+    public PlaceholderDouble getTargetYOffset() {
+       return this.targetYOffset;
+    }
+ 
+    public abstract class ProjectileTracker implements IParentSkill, ProjectileBulletableTracker, Runnable, Terminable, TerminableConsumer {
+       protected final TerminableRegistry components = TerminableRegistry.create();
+-      private Task task;
++      private ScheduledTask task;
++      private final AtomicInteger timesRan = new AtomicInteger(0);
+       @Deprecated
+       protected SkillMetadata data;
+       protected PlaceholderContext context;
+@@ -512,7 +509,7 @@
+             this.velocityMagnitude = this.velocityMagnitude / (Projectile.this.tickInterpolation + 1);
+          }
+ 
+-         if (ServerVersion.isFolia() && this.data.getCaster().getEntity() != null) {
++         if (this.data.getCaster().getEntity() != null) {
+             MythicLogger.debug(
+                MythicLogger.DebugLevel.MECHANIC,
+                "++ Projectile fired by Entity {0}: skill = {1}",
+@@ -656,10 +653,10 @@
+                         hit = true;
+                      } else {
+                         Entity bukkitTarget = original.getBukkitEntity();
+-                        if (ServerVersion.isFolia() && bukkitTarget != null && !FoliaHelper.isOwnedByCurrentRegion(bukkitTarget)) {
++                        if (bukkitTarget != null && !Bukkit.isOwnedByCurrentRegion(bukkitTarget)) {
+                            BoundingBox hitboxSnapshot = this.hitbox.clone();
+                            AbstractLocation originSnapshot = this.currentLocation.clone();
+-                           Schedulers.of(bukkitTarget).run(() -> this.handleForeignHit(original, target, hitboxSnapshot, originSnapshot));
++                           bukkitTarget.getScheduler().run(LoaderUtils.getPlugin(), task -> this.handleForeignHit(original, target, hitboxSnapshot, originSnapshot), null);
+                            continue;
+                         }
+ 
+@@ -706,7 +703,8 @@
+                      }
+ 
+                      if (Projectile.this.canStopAtEntity(this.data, target)) {
+-                        Schedulers.of(this.data.getCaster().getEntity().getBukkitEntity()).run(this::terminate);
++                        Entity casterBukkitEntity = this.data.getCaster().getEntity().getBukkitEntity();
++                        casterBukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> this.terminate(), null);
+                      }
+                   }
+                }
+@@ -717,7 +715,11 @@
+       protected void executeOnHit(Collection<AbstractEntity> targets, Runnable onHitExecution) {
+          Entity anchor = targets.iterator().next().getBukkitEntity();
+          if (anchor != null) {
+-            Schedulers.runOnRegion(anchor, onHitExecution);
++            if (Bukkit.isOwnedByCurrentRegion(anchor)) {
++               onHitExecution.run();
++            } else {
++               anchor.getScheduler().run(LoaderUtils.getPlugin(), task -> onHitExecution.run(), null);
++            }
+          } else {
+             onHitExecution.run();
+          }
+@@ -840,7 +842,7 @@
+          Projectile.ensureWorldUnloadListener();
+          Projectile.ACTIVE_TRACKERS.add(this);
+          this.bind(() -> Projectile.ACTIVE_TRACKERS.remove(this));
+-         if (ServerVersion.isFolia()) {
++         {
+             UUID casterUUID = this.data.getCaster().getEntity().getUniqueId();
+             Events.subscribe(EntityRemoveEvent.class)
+                .filter(event -> event.getEntity().getUniqueId().equals(casterUUID))
+@@ -912,8 +914,16 @@
+                Projectile.this.onStartSkill.get().execute(sData);
+             }
+ 
+-            this.task = Schedulers.of(this.data.getCaster().getEntity().getBukkitEntity()).runRepeating(this, 0L, this.tickInterval);
+-            this.task.bindWith(this);
++            Entity projectileCasterEntity = this.data.getCaster().getEntity().getBukkitEntity();
++            this.task = projectileCasterEntity.getScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> {
++               this.run();
++               this.timesRan.incrementAndGet();
++            }, null, Math.max(1L, 0L), this.tickInterval);
++            this.components.accept((Terminable) () -> {
++               if (this.task != null) {
++                  this.task.cancel();
++               }
++            });
+             if (this.requireLineOfSight()) {
+                AbstractLocation origin;
+                if (Projectile.this.fromOrigin) {
+@@ -935,10 +945,11 @@
+                }
+             }
+          };
+-         if (ServerVersion.isFolia() && this.data.getCaster().getEntity().getBukkitEntity() != null) {
+-            Schedulers.of(this.data.getCaster().getEntity().getBukkitEntity()).run(startRunnable);
++         Entity startCasterEntity = this.data.getCaster().getEntity().getBukkitEntity();
++         if (startCasterEntity != null) {
++            startCasterEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> startRunnable.run(), null);
+          } else {
+-            Promise.start().thenRunSync(startRunnable);
++            Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> startRunnable.run());
+          }
+ 
+          return true;
+@@ -946,7 +957,7 @@
+ 
+       @Override
+       public int getTimesRan() {
+-         return this.task.getTimesRan();
++         return this.timesRan.get();
+       }
+ 
+       private boolean requireLineOfSight() {
+@@ -1023,16 +1034,9 @@
+          if (!this.components.hasTerminated()) {
+             this.projectileEnd();
+             if (Projectile.this.bulletType.isPresent()) {
+-               if (ServerVersion.isFolia()) {
+-                  if (this.bullet != null) {
+-                     Schedulers.of(BukkitAdapter.adapt(this.currentLocation)).runLater(this.bullet::despawn, this.deathDelay);
+-                  }
+-               } else {
+-                  Schedulers.of(this.data.getCaster().getEntity().getBukkitEntity()).runLater(() -> {
+-                     if (this.bullet != null) {
+-                        this.bullet.despawn();
+-                     }
+-                  }, this.deathDelay);
++               if (this.bullet != null) {
++                  Runnable despawnBullet = this.bullet::despawn;
++                  Bukkit.getRegionScheduler().runDelayed(LoaderUtils.getPlugin(), BukkitAdapter.adapt(this.currentLocation), task -> despawnBullet.run(), this.deathDelay);
+                }
+             }
+ 
+@@ -1078,124 +1082,101 @@
+       }
+ 
+       @Deprecated
+-      @Generated
+       @Override
+       public SkillMetadata getData() {
+          return this.data;
+       }
+ 
+-      @Generated
+       @Override
+       public PlaceholderContext getContext() {
+          return this.context;
+       }
+ 
+-      @Generated
+       public double getDistanceTraveled() {
+          return this.distanceTraveled;
+       }
+ 
+-      @Generated
+       public int getChargesRemaining() {
+          return this.chargesRemaining;
+       }
+ 
+-      @Generated
+       public int getTicksRemaining() {
+          return this.ticksRemaining;
+       }
+ 
+-      @Generated
+       public int getDeathDelay() {
+          return this.deathDelay;
+       }
+ 
+-      @Generated
+       public int getTickInterval() {
+          return this.tickInterval;
+       }
+ 
+-      @Generated
+       public float getTicksPerSecond() {
+          return this.ticksPerSecond;
+       }
+ 
+-      @Generated
+       public long getImmuneDelay() {
+          return this.immuneDelay;
+       }
+ 
+-      @Generated
+       public boolean isHasHitEntity() {
+          return this.hasHitEntity;
+       }
+ 
+-      @Generated
+       public void setHasHitEntity(boolean hasHitEntity) {
+          this.hasHitEntity = hasHitEntity;
+       }
+ 
+-      @Generated
+       public boolean isSuppressEndSkill() {
+          return this.suppressEndSkill;
+       }
+ 
+-      @Generated
+       public void setSuppressEndSkill(boolean suppressEndSkill) {
+          this.suppressEndSkill = suppressEndSkill;
+       }
+ 
+-      @Generated
+       @Override
+       public ProjectileBullet.BulletTracker getBullet() {
+          return this.bullet;
+       }
+ 
+-      @Generated
+       public AbstractLocation getStartLocation() {
+          return this.startLocation;
+       }
+ 
+-      @Generated
+       @Override
+       public AbstractLocation getPreviousLocation() {
+          return this.previousLocation;
+       }
+ 
+-      @Generated
+       @Override
+       public AbstractLocation getCurrentLocation() {
+          return this.currentLocation;
+       }
+ 
+-      @Generated
+       @Override
+       public AbstractVector getCurrentVelocity() {
+          return this.currentVelocity;
+       }
+ 
+-      @Generated
+       public void setCurrentVelocity(AbstractVector currentVelocity) {
+          this.currentVelocity = currentVelocity;
+       }
+ 
+-      @Generated
+       @Override
+       public double getVelocityMagnitude() {
+          return this.velocityMagnitude;
+       }
+ 
+-      @Generated
+       public BoundingBox getHitbox() {
+          return this.hitbox;
+       }
+ 
+-      @Generated
+       public AbstractEntity getInteractionEntity() {
+          return this.interactionEntity;
+       }
+ 
+-      @Generated
+       public float getMaxDistanceSquared() {
+          return this.maxDistanceSquared;
+       }

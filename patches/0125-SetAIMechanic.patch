@@ -1,0 +1,24 @@
+Subject: SetAIMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetAIMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetAIMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetAIMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetAIMechanic.java
+@@ -6,7 +6,7 @@
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+@@ -28,7 +28,7 @@
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       LivingEntity livingEntity = (LivingEntity)BukkitAdapter.adapt(target);
+       if (livingEntity != null) {
+-         Schedulers.ensureSync(livingEntity, () -> livingEntity.setAI(this.state));
++         livingEntity.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> livingEntity.setAI(this.state), null);
+       }
+ 
+       return SkillResult.SUCCESS;

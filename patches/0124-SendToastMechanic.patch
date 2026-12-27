@@ -1,0 +1,67 @@
+Subject: SendToastMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SendToastMechanic.java b/io/lumine/mythic/core/skills/mechanics/SendToastMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SendToastMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SendToastMechanic.java
+@@ -13,8 +13,8 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.gson.GsonProvider;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+@@ -78,7 +78,7 @@
+          Bukkit.getUnsafe().loadAdvancement(id, advJSON);
+          Player player = (Player)target.asPlayer().getBukkitEntity();
+          Advancement advancement = Bukkit.getAdvancement(id);
+-         Schedulers.runOnRegion(player, () -> {
++         Runnable awardRunnable = () -> {
+             AdvancementProgress progress = player.getAdvancementProgress(advancement);
+             if (!progress.isDone()) {
+                for (String criteria : progress.getRemainingCriteria()) {
+@@ -86,16 +86,33 @@
+                }
+             }
+ 
+-            Schedulers.sync().runLater(() -> Schedulers.runOnRegion(player, () -> {
+-               if (progress.isDone()) {
+-                  for (String criteriax : progress.getAwardedCriteria()) {
+-                     progress.revokeCriteria(criteriax);
++            Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), scheduledTask -> {
++               if (Bukkit.isOwnedByCurrentRegion(player)) {
++                  if (progress.isDone()) {
++                     for (String awardedCriteria : progress.getAwardedCriteria()) {
++                        progress.revokeCriteria(awardedCriteria);
++                     }
+                   }
+-               }
+ 
+-               Bukkit.getUnsafe().removeAdvancement(id);
+-            }), 20L);
+-         });
++                  Bukkit.getUnsafe().removeAdvancement(id);
++               } else {
++                  player.getScheduler().run(LoaderUtils.getPlugin(), playerTask -> {
++                     if (progress.isDone()) {
++                        for (String awardedCriteria : progress.getAwardedCriteria()) {
++                           progress.revokeCriteria(awardedCriteria);
++                        }
++                     }
++
++                     Bukkit.getUnsafe().removeAdvancement(id);
++                  }, null);
++               }
++            }, 20L);
++         };
++         if (Bukkit.isOwnedByCurrentRegion(player)) {
++            awardRunnable.run();
++         } else {
++            player.getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> awardRunnable.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       } else {
+          return SkillResult.INVALID_TARGET;

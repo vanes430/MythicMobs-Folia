@@ -1,0 +1,41 @@
+Subject: BreakBlockAndGiveItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/BreakBlockAndGiveItemMechanic.java
+@@ -11,7 +11,7 @@
+ import io.lumine.mythic.api.skills.ThreadSafetyLevel;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.adapters.BukkitItemStack;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.drops.Drop;
+ import io.lumine.mythic.core.drops.DropMetadataImpl;
+ import io.lumine.mythic.core.drops.DropTable;
+@@ -29,6 +29,7 @@
+ import java.util.Arrays;
+ import java.util.List;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.Location;
+ import org.bukkit.Material;
+ import org.bukkit.entity.Player;
+@@ -107,7 +108,7 @@
+                ItemStack stack = ((BukkitItemStack)((VanillaItemDrop)drop).getDrop(new DropMetadataImpl(data.getCaster(), caster, data, null), amount))
+                   .getItemStack();
+                int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target.getLocation());
+-               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
+             }
+          }
+       }
+@@ -148,7 +149,7 @@
+                ItemStack stack = ((BukkitItemStack)((VanillaItemDrop)drop).getDrop(new DropMetadataImpl(data.getCaster(), caster, data, null), amount))
+                   .getItemStack();
+                int id = this.getPlugin().getVolatileCodeHandler().getItemHandler().spawnFakeItem(player, stack, target);
+-               Schedulers.sync().runLater(() -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
++               Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.getPlugin().getVolatileCodeHandler().getItemHandler().collectFakeItem(player, id), 5L);
+             }
+          }
+       }

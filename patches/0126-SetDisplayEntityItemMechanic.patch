@@ -1,0 +1,47 @@
+Subject: SetDisplayEntityItemMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetDisplayEntityItemMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetDisplayEntityItemMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetDisplayEntityItemMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetDisplayEntityItemMechanic.java
+@@ -9,12 +9,13 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderString;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.BlockDisplay;
+ import org.bukkit.entity.ItemDisplay;
+ import org.bukkit.inventory.ItemStack;
+@@ -39,7 +40,11 @@
+          AbstractItemStack itemStack = MythicBukkit.inst().getBootstrap().createItem(this.item.get(data, target));
+          ItemStack item = BukkitAdapter.adapt(itemStack);
+          Runnable applyRunnable = () -> itemDisplay.setItemStack(item);
+-         Schedulers.runOnRegion(target.getBukkitEntity(), applyRunnable);
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            applyRunnable.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       } else if (target.getBukkitEntity() instanceof BlockDisplay blockDisplay) {
+          AbstractItemStack itemStack = MythicBukkit.inst().getBootstrap().createItem(this.item.get(data, target));
+@@ -49,7 +54,11 @@
+          }
+ 
+          Runnable applyRunnable = () -> blockDisplay.setBlock(item.getType().asBlockType().createBlockData());
+-         Schedulers.runOnRegion(target.getBukkitEntity(), applyRunnable);
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            applyRunnable.run();
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> applyRunnable.run(), null);
++         }
+          return SkillResult.SUCCESS;
+       } else {
+          return SkillResult.INVALID_TARGET;

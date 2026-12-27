@@ -1,0 +1,33 @@
+Subject: BukkitArmorStand
+
+---
+diff --git a/io/lumine/mythic/bukkit/entities/BukkitArmorStand.java b/io/lumine/mythic/bukkit/entities/BukkitArmorStand.java
+--- a/io/lumine/mythic/bukkit/entities/BukkitArmorStand.java
++++ b/io/lumine/mythic/bukkit/entities/BukkitArmorStand.java
+@@ -1,13 +1,13 @@
+ package io.lumine.mythic.bukkit.entities;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.config.MythicConfig;
+ import io.lumine.mythic.api.mobs.entities.SpawnReason;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitEntityType;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+ import io.lumine.mythic.bukkit.utils.items.ItemFactory;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.numbers.RandomDouble;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -173,8 +173,8 @@
+       if (this.invisible) {
+          return ServerVersion.isPaper() && ServerVersion.isAfterOrEq(MinecraftVersions.v1_13)
+             ? this.spawnEntity(location, EntityType.ARMOR_STAND, reason, entity -> {
+-               if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(location)) {
+-                  Schedulers.of(location).run(() -> {
++               if (!Bukkit.isOwnedByCurrentRegion(location)) {
++                  Bukkit.getRegionScheduler().execute(LoaderUtils.getPlugin(), location, () -> {
+                      ((ArmorStand)entity).setInvisible(true);
+                      if (prespawnFunc != null) {
+                         prespawnFunc.accept(entity);

@@ -1,0 +1,44 @@
+Subject: ItemBrowseMenu
+
+---
+diff --git a/io/lumine/mythic/core/menus/items/ItemBrowseMenu.java b/io/lumine/mythic/core/menus/items/ItemBrowseMenu.java
+--- a/io/lumine/mythic/core/menus/items/ItemBrowseMenu.java
++++ b/io/lumine/mythic/core/menus/items/ItemBrowseMenu.java
+@@ -4,11 +4,11 @@
+ import io.lumine.mythic.api.packs.Pack;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.commands.CommandHelper;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.menu.EditableMenuBuilder;
+ import io.lumine.mythic.bukkit.utils.menu.IconBuilder;
+ import io.lumine.mythic.bukkit.utils.menu.MenuData;
+ import io.lumine.mythic.bukkit.utils.prompts.chat.ChatPrompt;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.items.ItemGroup;
+ import io.lumine.mythic.core.items.MythicItem;
+ import io.lumine.mythic.core.menus.MenuManager;
+@@ -18,6 +18,7 @@
+ import java.util.Comparator;
+ import java.util.List;
+ import java.util.Optional;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Player;
+ 
+ public class ItemBrowseMenu extends MythicMenu<ItemMenuContext> {
+@@ -171,7 +172,7 @@
+                               this.getPlugin().getItemManager().registerItem(name, newItem);
+                               CommandHelper.sendSuccess(player, "Created new item " + name + "...");
+                               ItemEditorMenuContext ctx = new ItemEditorMenuContext(newItem, context);
+-                              Schedulers.sync().run(() -> this.getPlugin().getMenuManager().getItemEditorMenu().open(player, ctx));
++                              Bukkit.getGlobalRegionScheduler().run(LoaderUtils.getPlugin(), task -> this.getPlugin().getMenuManager().getItemEditorMenu().open(player, ctx));
+                               return ChatPrompt.Response.ACCEPTED;
+                            }
+ 
+@@ -192,6 +193,7 @@
+                               return ChatPrompt.Response.TRY_AGAIN;
+                            }
+                         }
++                        return ChatPrompt.Response.ACCEPTED;
+                      }).thenAcceptSync(in -> {
+                         if (in.getResponse().equalsIgnoreCase("cancel")) {
+                            context.openMenu(player);

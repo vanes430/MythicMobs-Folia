@@ -1,0 +1,57 @@
+Subject: CinematicState
+
+---
+diff --git a/io/lumine/mythic/core/skills/cinematic/CinematicState.java b/io/lumine/mythic/core/skills/cinematic/CinematicState.java
+--- a/io/lumine/mythic/core/skills/cinematic/CinematicState.java
++++ b/io/lumine/mythic/core/skills/cinematic/CinematicState.java
+@@ -10,14 +10,13 @@
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.events.MythicCinematicEndEvent;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.terminable.Terminable;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableConsumer;
+ import io.lumine.mythic.bukkit.utils.terminable.TerminableRegistry;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillTriggers;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.util.Optional;
+ import java.util.UUID;
+ import org.bukkit.Bukkit;
+@@ -53,7 +52,7 @@
+    private int fakeCameraEntityId = -1;
+    private boolean cameraBound;
+    private int frame;
+-   private Task task;
++   private ScheduledTask task;
+    private boolean restored;
+    private MythicCinematicEndEvent.Reason endReason = MythicCinematicEndEvent.Reason.FINISHED;
+ 
+@@ -110,8 +109,10 @@
+             onStartSkill.get().execute(clone);
+          }
+ 
+-         this.task = Schedulers.of(player).runRepeating(this, 1L, 1L);
+-         this.task.bindWith(this);
++         ScheduledTask scheduledTask = player.getScheduler()
++            .runAtFixedRate(LoaderUtils.getPlugin(), task -> this.run(), null, 1L, 1L);
++         this.task = scheduledTask;
++         this.terminables.accept((Terminable) () -> scheduledTask.cancel());
+       } catch (Throwable t) {
+          this.closeWith(player);
+          throw t;
+@@ -302,10 +303,8 @@
+    }
+ 
+    private static void teleport(Player player, Location location) {
+-      if (ServerVersion.isFolia()) {
++      {
+          player.teleportAsync(location, TeleportCause.PLUGIN);
+-      } else {
+-         player.teleport(location, TeleportCause.PLUGIN);
+       }
+    }
+ }

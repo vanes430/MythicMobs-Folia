@@ -1,0 +1,69 @@
+Subject: ParticleAtomEffect
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/ParticleAtomEffect.java b/io/lumine/mythic/core/skills/mechanics/ParticleAtomEffect.java
+--- a/io/lumine/mythic/core/skills/mechanics/ParticleAtomEffect.java
++++ b/io/lumine/mythic/core/skills/mechanics/ParticleAtomEffect.java
+@@ -14,10 +14,9 @@
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderFloat;
+ import io.lumine.mythic.api.skills.placeholders.PlaceholderInt;
+ import io.lumine.mythic.bukkit.adapters.BukkitParticle;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.DurationUnit;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.serialize.Chroma;
+-import io.lumine.mythic.bukkit.utils.tasks.Task;
+ import io.lumine.mythic.bukkit.utils.version.MinecraftVersions;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.skills.SkillAudience;
+@@ -26,10 +25,13 @@
+ import io.lumine.mythic.core.utils.RandomUtil;
+ import io.lumine.mythic.core.utils.VectorUtils;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
++import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+ import java.io.File;
+ import java.util.Collection;
+ import java.util.Optional;
++import java.util.concurrent.TimeUnit;
+ import java.util.function.Function;
++import org.bukkit.Bukkit;
+ 
+ @MythicMechanic(author = "Ashijin", name = "effect:atom", aliases = {"e:atom", "atom"})
+ public class ParticleAtomEffect extends ParticleEffect implements ITargetedEntitySkill, ITargetedLocationSkill {
+@@ -131,14 +133,14 @@
+       private int step = 0;
+       private final int interval;
+       private final int iterations;
+-      private Task task;
++      private ScheduledTask task;
+ 
+       public Animator(SkillMetadata data, AbstractEntity entity) {
+          this.data = data;
+          this.entity = Optional.of(entity);
+          this.interval = Math.max(1, ParticleAtomEffect.this.interval.get(data, entity).getTicks());
+          this.iterations = ParticleAtomEffect.this.iterations.get(data, entity).getTicks();
+-         this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
++         this.task = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> run(), 50L, this.interval * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       public Animator(SkillMetadata data, AbstractLocation location) {
+@@ -146,7 +148,7 @@
+          this.location = Optional.of(location);
+          this.interval = Math.max(1, ParticleAtomEffect.this.interval.get(data).getTicks());
+          this.iterations = ParticleAtomEffect.this.iterations.get(data).getTicks();
+-         this.task = Schedulers.async().runRepeating(this, 0L, this.interval);
++         this.task = Bukkit.getAsyncScheduler().runAtFixedRate(LoaderUtils.getPlugin(), scheduledTask -> run(), 50L, this.interval * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       public AbstractLocation getLocation() {
+@@ -187,7 +189,9 @@
+          }
+ 
+          if (++this.iteration * this.interval >= this.iterations) {
+-            this.task.terminate();
++            if (this.task != null) {
++               this.task.cancel();
++            }
+          }
+       }
+    }

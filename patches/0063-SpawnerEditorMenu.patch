@@ -1,0 +1,26 @@
+Subject: SpawnerEditorMenu
+
+---
+diff --git a/io/lumine/mythic/core/menus/spawners/SpawnerEditorMenu.java b/io/lumine/mythic/core/menus/spawners/SpawnerEditorMenu.java
+--- a/io/lumine/mythic/core/menus/spawners/SpawnerEditorMenu.java
++++ b/io/lumine/mythic/core/menus/spawners/SpawnerEditorMenu.java
+@@ -7,7 +7,6 @@
+ import io.lumine.mythic.bukkit.utils.menu.EditableMenuBuilder;
+ import io.lumine.mythic.bukkit.utils.prompts.chat.ChatPrompt;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+ import io.lumine.mythic.core.menus.MenuManager;
+ import io.lumine.mythic.core.menus.MythicMenu;
+ import io.lumine.mythic.core.spawning.spawners.MythicSpawner;
+@@ -49,10 +48,8 @@
+             return lore;
+          }).hideFlags().click((context, player) -> {
+             player.closeInventory();
+-            if (ServerVersion.isFolia()) {
++            {
+                player.teleportAsync(BukkitAdapter.adapt(context.getSpawner().getLocation()));
+-            } else {
+-               player.teleport(BukkitAdapter.adapt(context.getSpawner().getLocation()));
+             }
+ 
+             player.playSound(player.getLocation(), "block.respawn_anchor.deplete", 1.0F, 2.0F);

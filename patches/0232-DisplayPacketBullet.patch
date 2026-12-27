@@ -1,0 +1,34 @@
+Subject: DisplayPacketBullet
+
+---
+diff --git a/io/lumine/mythic/core/skills/projectiles/bullet/DisplayPacketBullet.java b/io/lumine/mythic/core/skills/projectiles/bullet/DisplayPacketBullet.java
+--- a/io/lumine/mythic/core/skills/projectiles/bullet/DisplayPacketBullet.java
++++ b/io/lumine/mythic/core/skills/projectiles/bullet/DisplayPacketBullet.java
+@@ -14,8 +14,8 @@
+ import io.lumine.mythic.api.volatilecode.virtual.PacketItemDisplay;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+ import io.lumine.mythic.bukkit.compatibility.AbstractModelEngineSupport;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.numbers.Numbers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.items.MythicItem;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.skills.SkillAudience;
+@@ -29,6 +29,8 @@
+ import java.util.Collection;
+ import java.util.Optional;
+ import java.util.OptionalInt;
++import java.util.concurrent.TimeUnit;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.NamespacedKey;
+ import org.bukkit.entity.Display.Billboard;
+@@ -404,7 +406,7 @@
+          this.mount.getRenderer().setCullingDistance(DisplayPacketBullet.this.bulletCullingDistance);
+          this.bullet.getRenderer().setCullingDistance(DisplayPacketBullet.this.bulletCullingDistance);
+          this.bullet.getRenderer().spawnWithMount(seen, (PacketEntityRenderer)this.mount.getRenderer());
+-         Schedulers.async().runLater(() -> this.mount.getRenderer().addPassenger((PacketEntityRenderer)this.bullet.getRenderer()), 1L);
++         Bukkit.getAsyncScheduler().runDelayed(LoaderUtils.getPlugin(), task -> this.mount.getRenderer().addPassenger((PacketEntityRenderer)this.bullet.getRenderer()), 1L * 50L, TimeUnit.MILLISECONDS);
+       }
+ 
+       @Override

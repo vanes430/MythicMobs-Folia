@@ -1,0 +1,89 @@
+Subject: TriggeredSkill
+
+---
+diff --git a/io/lumine/mythic/core/skills/TriggeredSkill.java b/io/lumine/mythic/core/skills/TriggeredSkill.java
+--- a/io/lumine/mythic/core/skills/TriggeredSkill.java
++++ b/io/lumine/mythic/core/skills/TriggeredSkill.java
+@@ -6,12 +6,12 @@
+ import io.lumine.mythic.api.skills.SkillCaster;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillTrigger;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.logging.MythicLogger;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import java.util.Collection;
+ import java.util.function.Consumer;
+-import lombok.Generated;
++import org.bukkit.Bukkit;
+ 
+ public class TriggeredSkill implements IParentSkill {
+    private SkillMetadata data;
+@@ -113,7 +113,7 @@
+             }
+          }
+ 
+-         Schedulers.async().run(() -> {
++         Bukkit.getAsyncScheduler().runNow(LoaderUtils.getPlugin(), task -> {
+             for (SkillMechanic msx : mechanics) {
+                if (msx.getRunAsync() && msx.isUsableFromCaster(this.data)) {
+                   msx.execute(this.data);
+@@ -139,37 +139,30 @@
+       return this.cancel;
+    }
+ 
+-   @Generated
+    public SkillMetadata getData() {
+       return this.data;
+    }
+ 
+-   @Generated
+    public boolean isSync() {
+       return this.sync;
+    }
+ 
+-   @Generated
+    public boolean isCancel() {
+       return this.cancel;
+    }
+ 
+-   @Generated
+    public void setData(SkillMetadata data) {
+       this.data = data;
+    }
+ 
+-   @Generated
+    public void setSync(boolean sync) {
+       this.sync = sync;
+    }
+ 
+-   @Generated
+    public void setCancel(boolean cancel) {
+       this.cancel = cancel;
+    }
+ 
+-   @Generated
+    @Override
+    public boolean equals(Object o) {
+       if (o == this) {
+@@ -195,12 +188,10 @@
+       }
+    }
+ 
+-   @Generated
+    protected boolean canEqual(Object other) {
+       return other instanceof TriggeredSkill;
+    }
+ 
+-   @Generated
+    @Override
+    public int hashCode() {
+       int PRIME = 59;
+@@ -211,7 +202,6 @@
+       return result * 59 + ($data == null ? 43 : $data.hashCode());
+    }
+ 
+-   @Generated
+    @Override
+    public String toString() {
+       return "TriggeredSkill(data=" + this.getData() + ", sync=" + this.isSync() + ", cancel=" + this.isCancel() + ")";

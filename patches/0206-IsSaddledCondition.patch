@@ -1,0 +1,42 @@
+Subject: IsSaddledCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/IsSaddledCondition.java b/io/lumine/mythic/core/skills/conditions/all/IsSaddledCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/IsSaddledCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/IsSaddledCondition.java
+@@ -1,11 +1,10 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.Tag;
+@@ -17,6 +16,7 @@
+ import org.bukkit.inventory.EntityEquipment;
+ import org.bukkit.inventory.EquipmentSlot;
+ import org.bukkit.inventory.ItemStack;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Seyarada", name = "isSaddled", aliases = "saddled", description = "If the target has a saddle")
+ public class IsSaddledCondition extends SkillCondition implements IEntityCondition {
+@@ -27,9 +27,10 @@
+    @Override
+    public boolean check(AbstractEntity entity) {
+       Entity bukkitEntity = entity.getBukkitEntity();
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitEntity)) {
+-         Boolean result = Schedulers.of(bukkitEntity).supply(() -> this.checkSaddled(bukkitEntity)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkSaddled(bukkitEntity)), null);
++         return future.join();
+       } else {
+          return this.checkSaddled(bukkitEntity);
+       }

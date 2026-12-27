@@ -1,0 +1,40 @@
+Subject: CreeperChargeCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/CreeperChargeCondition.java b/io/lumine/mythic/core/skills/conditions/all/CreeperChargeCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/CreeperChargeCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/CreeperChargeCondition.java
+@@ -1,16 +1,16 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Creeper;
+ import org.bukkit.entity.Entity;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(author = "Joshinn", name = "charged", aliases = {"isCharged", "creeperCharged"}, description = "Whether or not the creeper is charged.")
+ public class CreeperChargeCondition extends SkillCondition implements IEntityCondition {
+@@ -21,9 +21,10 @@
+    @Override
+    public boolean check(AbstractEntity e) {
+       Entity entity = BukkitAdapter.adapt(e);
+-      if (ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(entity)) {
+-         Boolean result = Schedulers.of(entity).supply(() -> this.checkCharged(entity)).join();
+-         return result != null ? result : false;
++      if (!Bukkit.isOwnedByCurrentRegion(entity)) {
++         CompletableFuture<Boolean> future = new CompletableFuture<>();
++         entity.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(this.checkCharged(entity)), null);
++         return future.join();
+       } else {
+          return this.checkCharged(entity);
+       }

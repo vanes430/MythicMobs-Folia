@@ -1,0 +1,41 @@
+Subject: IsRaiderPatrolLeaderCondition
+
+---
+diff --git a/io/lumine/mythic/core/skills/conditions/all/IsRaiderPatrolLeaderCondition.java b/io/lumine/mythic/core/skills/conditions/all/IsRaiderPatrolLeaderCondition.java
+--- a/io/lumine/mythic/core/skills/conditions/all/IsRaiderPatrolLeaderCondition.java
++++ b/io/lumine/mythic/core/skills/conditions/all/IsRaiderPatrolLeaderCondition.java
+@@ -1,15 +1,15 @@
+ package io.lumine.mythic.core.skills.conditions.all;
+ 
++import org.bukkit.Bukkit;
+ import io.lumine.mythic.api.adapters.AbstractEntity;
+ import io.lumine.mythic.api.config.MythicLineConfig;
+ import io.lumine.mythic.api.skills.conditions.IEntityCondition;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillCondition;
+ import io.lumine.mythic.core.utils.annotations.MythicCondition;
+ import org.bukkit.entity.Entity;
+ import org.bukkit.entity.Raider;
++import java.util.concurrent.CompletableFuture;
+ 
+ @MythicCondition(
+    author = "Ashijin",
+@@ -26,9 +26,12 @@
+    public boolean check(AbstractEntity target) {
+       Entity bukkitEntity = target.getBukkitEntity();
+       if (bukkitEntity instanceof Raider raider) {
+-         return ServerVersion.isFolia() && !FoliaHelper.isOwnedByCurrentRegion(bukkitEntity)
+-            ? Schedulers.of(bukkitEntity).supply(() -> raider.isPatrolLeader()).join()
+-            : raider.isPatrolLeader();
++         if (!Bukkit.isOwnedByCurrentRegion(bukkitEntity)) {
++            CompletableFuture<Boolean> future = new CompletableFuture<>();
++            bukkitEntity.getScheduler().run(LoaderUtils.getPlugin(), task -> future.complete(raider.isPatrolLeader()), null);
++            return future.join();
++         }
++         return raider.isPatrolLeader();
+       } else {
+          return false;
+       }

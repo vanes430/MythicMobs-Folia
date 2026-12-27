@@ -1,0 +1,34 @@
+Subject: SetRaiderCanJoinRaidMechanic
+
+---
+diff --git a/io/lumine/mythic/core/skills/mechanics/SetRaiderCanJoinRaidMechanic.java b/io/lumine/mythic/core/skills/mechanics/SetRaiderCanJoinRaidMechanic.java
+--- a/io/lumine/mythic/core/skills/mechanics/SetRaiderCanJoinRaidMechanic.java
++++ b/io/lumine/mythic/core/skills/mechanics/SetRaiderCanJoinRaidMechanic.java
+@@ -5,12 +5,13 @@
+ import io.lumine.mythic.api.skills.ITargetedEntitySkill;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.api.skills.SkillResult;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.skills.SkillMechanic;
+ import io.lumine.mythic.core.utils.annotations.MythicField;
+ import io.lumine.mythic.core.utils.annotations.MythicMechanic;
+ import java.io.File;
++import org.bukkit.Bukkit;
+ import org.bukkit.entity.Raider;
+ 
+ @MythicMechanic(
+@@ -32,7 +33,11 @@
+    @Override
+    public SkillResult castAtEntity(SkillMetadata data, AbstractEntity target) {
+       if (target.isLiving() && target.getBukkitEntity() instanceof Raider raider) {
+-         Schedulers.runOnRegion(target.getBukkitEntity(), () -> raider.setCanJoinRaid(this.bool));
++         if (Bukkit.isOwnedByCurrentRegion(target.getBukkitEntity())) {
++            raider.setCanJoinRaid(this.bool);
++         } else {
++            target.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), scheduledTask -> raider.setCanJoinRaid(this.bool), null);
++         }
+       }
+ 
+       return SkillResult.SUCCESS;

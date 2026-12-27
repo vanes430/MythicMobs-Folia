@@ -1,0 +1,45 @@
+Subject: TargetPredictedLocationTargeter
+
+---
+diff --git a/io/lumine/mythic/core/skills/targeters/TargetPredictedLocationTargeter.java b/io/lumine/mythic/core/skills/targeters/TargetPredictedLocationTargeter.java
+--- a/io/lumine/mythic/core/skills/targeters/TargetPredictedLocationTargeter.java
++++ b/io/lumine/mythic/core/skills/targeters/TargetPredictedLocationTargeter.java
+@@ -9,14 +9,13 @@
+ import io.lumine.mythic.api.skills.SkillCaster;
+ import io.lumine.mythic.api.skills.SkillMetadata;
+ import io.lumine.mythic.bukkit.BukkitAdapter;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+-import io.lumine.mythic.bukkit.utils.folia.FoliaHelper;
+-import io.lumine.mythic.bukkit.utils.version.ServerVersion;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.core.mobs.ActiveMob;
+ import io.lumine.mythic.core.players.PlayerManager;
+ import io.lumine.mythic.core.skills.SkillExecutor;
+ import io.lumine.mythic.core.utils.annotations.MythicTargeter;
+ import java.util.Collection;
++import java.util.concurrent.CompletableFuture;
+ import java.util.function.Predicate;
+ import org.bukkit.Bukkit;
+ import org.bukkit.FluidCollisionMode;
+@@ -147,10 +146,18 @@
+             intermediateLocation.setX(intermediateX);
+             intermediateLocation.setY(intermediateY);
+             intermediateLocation.setZ(intermediateZ);
+-            if (ServerVersion.isFolia()) {
++            {
+                Location bukkitLoc = BukkitAdapter.adapt(intermediateLocation);
+-               if (!Bukkit.isPrimaryThread() || !FoliaHelper.isOwnedByCurrentRegion(bukkitLoc)) {
+-                  Boolean isOccluding = Schedulers.of(bukkitLoc).supply(() -> intermediateLocation.getBlock().getBlockData().isOccluding()).join();
++               if (!Bukkit.isPrimaryThread() || !Bukkit.isOwnedByCurrentRegion(bukkitLoc)) {
++                  CompletableFuture<Boolean> isOccludingFuture = new CompletableFuture<>();
++                  Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), bukkitLoc, task -> {
++                     try {
++                        isOccludingFuture.complete(intermediateLocation.getBlock().getBlockData().isOccluding());
++                     } catch (Throwable ex) {
++                        isOccludingFuture.completeExceptionally(ex);
++                     }
++                  });
++                  Boolean isOccluding = isOccludingFuture.join();
+                   if (isOccluding) {
+                      return intermediateLocation;
+                   }

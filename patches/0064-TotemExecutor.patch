@@ -1,0 +1,73 @@
+Subject: TotemExecutor
+
+---
+diff --git a/io/lumine/mythic/core/mobs/totems/TotemExecutor.java b/io/lumine/mythic/core/mobs/totems/TotemExecutor.java
+--- a/io/lumine/mythic/core/mobs/totems/TotemExecutor.java
++++ b/io/lumine/mythic/core/mobs/totems/TotemExecutor.java
+@@ -7,12 +7,13 @@
+ import io.lumine.mythic.bukkit.MythicBukkit;
+ import io.lumine.mythic.bukkit.adapters.BukkitBlock;
+ import io.lumine.mythic.bukkit.utils.Events;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.ReloadableModule;
+ import io.lumine.mythic.core.mobs.MobType;
+ import java.util.ArrayList;
+ import java.util.Collection;
+ import java.util.Map;
++import org.bukkit.Bukkit;
+ import org.bukkit.Material;
+ import org.bukkit.block.Block;
+ import org.bukkit.event.block.BlockPlaceEvent;
+@@ -26,7 +27,7 @@
+ 
+    public void load(MythicBukkit mythicBukkit) {
+       Events.subscribe(BlockPlaceEvent.class)
+-         .handler(event -> Schedulers.of(event.getBlock().getLocation()).runLater(() -> this.onBlockPlace(event), 5L))
++         .handler(event -> Bukkit.getRegionScheduler().runDelayed(LoaderUtils.getPlugin(), event.getBlock().getLocation(), task -> this.onBlockPlace(event), 5L))
+          .bindWith(this);
+    }
+ 
+@@ -49,25 +50,25 @@
+       Collection<TotemConfig> totems = this.mobTotems.get(material);
+       if (totems != null && !totems.isEmpty()) {
+          Block placedBlock = event.getBlockPlaced();
+-         Schedulers.async()
+-            .run(
+-               () -> {
+-                  for (TotemConfig totem : totems) {
+-                     if (!(
+-                           totem.getTriggerBlock() instanceof BukkitBlock bukkitBlock
+-                              ? !bukkitBlock.matches(placedBlock)
+-                              : !totem.getTriggerBlock().matches(BukkitAdapter.adapt(placedBlock.getLocation()))
+-                        )
+-                        && totem.isValidTotemStructure(placedBlock)) {
+-                        Schedulers.of(placedBlock.getLocation()).run(() -> {
+-                           totem.summonMob(placedBlock);
+-                           totem.replacePattern(placedBlock);
+-                        });
+-                        break;
+-                     }
++         Bukkit.getAsyncScheduler().runNow(
++            LoaderUtils.getPlugin(),
++            task -> {
++               for (TotemConfig totem : totems) {
++                  if (!(
++                        totem.getTriggerBlock() instanceof BukkitBlock bukkitBlock
++                           ? !bukkitBlock.matches(placedBlock)
++                           : !totem.getTriggerBlock().matches(BukkitAdapter.adapt(placedBlock.getLocation()))
++                     )
++                     && totem.isValidTotemStructure(placedBlock)) {
++                     Bukkit.getRegionScheduler().run(LoaderUtils.getPlugin(), placedBlock.getLocation(), regionTask -> {
++                        totem.summonMob(placedBlock);
++                        totem.replacePattern(placedBlock);
++                     });
++                     break;
+                   }
+                }
+-            );
++            }
++         );
+       }
+    }
+ }

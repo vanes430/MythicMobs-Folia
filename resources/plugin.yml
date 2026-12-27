@@ -1,7 +1,7 @@
 name: MythicMobs
 author: Lumine
 main: io.lumine.mythic.bukkit.MythicBukkit
-version: 5.12.1-SNAPSHOT-f440e825
+version: 5.14.0-SNAPSHOT-local
 api-version: 1.13
 folia-supported: true
 softdepend:

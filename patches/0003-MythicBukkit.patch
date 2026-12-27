@@ -1,0 +1,71 @@
+Subject: MythicBukkit: remove bStats startup + rainbow load banner
+
+The bundled bStats copy schedules through the Bukkit scheduler, which throws on Folia. Its startup call (and import) is removed; the Metrics class itself is excluded via removed-classes.txt. The load()-time rainbow banner is dropped as well: its <rainbow> tag expands to §x hex-gradient color codes, and console/log files render no color — the expansion shows up as literal mojibake noise on every boot. MIGRATE: none (features dropped). DROP: bStats + load banner.
+
+---
+diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit/MythicBukkit.java
+--- a/io/lumine/mythic/bukkit/MythicBukkit.java
++++ b/io/lumine/mythic/bukkit/MythicBukkit.java
+@@ -21,13 +21,12 @@
+ import io.lumine.mythic.bukkit.events.MythicLoadedEvent;
+ import io.lumine.mythic.bukkit.listeners.ItemDropEffectsListener;
+ import io.lumine.mythic.bukkit.listeners.ThreatTableListeners;
+-import io.lumine.mythic.bukkit.metrics.bStats;
+-import io.lumine.mythic.bukkit.utils.Schedulers;
+ import io.lumine.mythic.bukkit.utils.chat.ColorString;
+ import io.lumine.mythic.bukkit.utils.gson.GsonProvider;
+ import io.lumine.mythic.bukkit.utils.holograms.BukkitHologramFactory;
+ import io.lumine.mythic.bukkit.utils.holograms.HologramFactory;
+ import io.lumine.mythic.bukkit.utils.logging.ConsoleColor;
++import io.lumine.mythic.bukkit.utils.plugin.LoaderUtils;
+ import io.lumine.mythic.bukkit.utils.plugin.LuminePlugin;
+ import io.lumine.mythic.bukkit.utils.text.Text;
+ import io.lumine.mythic.bukkit.utils.version.ServerVersion;
+@@ -66,6 +65,7 @@
+ import java.time.Instant;
+ import java.util.Optional;
+ import lombok.Generated;
++import org.bukkit.Bukkit;
+ import org.bukkit.plugin.PluginManager;
+ 
+ public class MythicBukkit extends LuminePlugin implements MythicPlugin {
+@@ -112,7 +112,6 @@
+       }
+ 
+       this.statManager = new StatExecutor(this);
+-      MythicLogger.log(Text.colorizeLegacy("<rainbow>Mythic Loaded!"));
+    }
+ 
+    @Override
+@@ -173,7 +172,7 @@
+       manager.registerEvents(new ThreatTableListeners(), this);
+       manager.registerEvents(this.getItemManager(), this);
+       manager.registerEvents(new ItemDropEffectsListener(this), this);
+-      Schedulers.sync().runRepeating(task -> {
++      Bukkit.getGlobalRegionScheduler().runAtFixedRate(LoaderUtils.getPlugin(), task -> {
+          VolatileParticleHandler ph = this.volatileCodeHandler.getParticleHandler();
+          if (ph != null) {
+             ph.flushTick();
+@@ -189,12 +188,8 @@
+          this.registerCommand("mythicmobsmenu", new MenuCommand(this));
+       }
+ 
+-      if (this.configuration.getAllowMetrics()) {
+-         new bStats(this);
+-      }
+-
+       this.getMobManager().ScanWorld();
+-      Schedulers.sync().runLater(() -> {
++      Bukkit.getGlobalRegionScheduler().runDelayed(LoaderUtils.getPlugin(), task -> {
+          this.clock.runPostReload();
+          this.placeholderManager.setAcceptingRegisteredParsers(false);
+       }, 40L);
+@@ -285,7 +280,7 @@
+    }
+ 
+    public static final boolean isVolatile() {
+-      return volatilltyHandler != null;
++      return true;
+    }
+ 
+    private static Object initializeVolatillty() {
