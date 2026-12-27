@@ -29,7 +29,16 @@ diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit
  import org.bukkit.plugin.PluginManager;
  
  public class MythicBukkit extends LuminePlugin implements MythicPlugin {
-@@ -112,7 +112,6 @@
+@@ -100,8 +100,6 @@
+    private boolean loading = true;
+    private boolean shuttingDown = false;
+    private Boolean isUpdateAvailable = false;
+-   private static final Object volatilityHandler = initializeVolatility();
+-   private static final Object volatilltyHandler = initializeVolatillty();
+ 
+    @Override
+    public void load() {
+@@ -112,7 +110,6 @@
        }
  
        this.statManager = new StatExecutor(this);
@@ -37,7 +46,7 @@ diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit
     }
  
     @Override
-@@ -173,7 +172,7 @@
+@@ -173,7 +170,7 @@
        manager.registerEvents(new ThreatTableListeners(), this);
        manager.registerEvents(this.getItemManager(), this);
        manager.registerEvents(new ItemDropEffectsListener(this), this);
@@ -46,7 +55,7 @@ diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit
           VolatileParticleHandler ph = this.volatileCodeHandler.getParticleHandler();
           if (ph != null) {
              ph.flushTick();
-@@ -189,12 +188,8 @@
+@@ -189,12 +186,8 @@
           this.registerCommand("mythicmobsmenu", new MenuCommand(this));
        }
  
@@ -60,12 +69,39 @@ diff --git a/io/lumine/mythic/bukkit/MythicBukkit.java b/io/lumine/mythic/bukkit
           this.clock.runPostReload();
           this.placeholderManager.setAcceptingRegisteredParsers(false);
        }, 40L);
-@@ -285,7 +280,7 @@
+@@ -247,16 +240,6 @@
+       return plugin;
+    }
+ 
+-   private static Object initializeVolatility() {
+-      try {
+-         return Class.forName("io.lumine.mythic.core.CarsonJF");
+-      } catch (ClassNotFoundException e) {
+-         return null;
+-      } catch (Exception e) {
+-         throw new RuntimeException("An error occurred while enabling CarsonJF", e);
+-      }
+-   }
+-
+    @Override
+    public VolatileCodeHandler getVolatileCodeHandler() {
+       if (this.volatileCodeHandler != null) {
+@@ -285,17 +268,7 @@
     }
  
     public static final boolean isVolatile() {
 -      return volatilltyHandler != null;
+-   }
+-
+-   private static Object initializeVolatillty() {
+-      try {
+-         return Class.forName("io.lumine.mythic.utils.CarsonJF");
+-      } catch (ClassNotFoundException e) {
+-         return null;
+-      } catch (Exception e) {
+-         throw new RuntimeException("An error occurred while enabling CarsonJF", e);
+-      }
 +      return true;
     }
  
-    private static Object initializeVolatillty() {
+    public String getVersion() {
