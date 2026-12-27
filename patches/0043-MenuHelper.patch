@@ -51,7 +51,7 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/myth
     }
  
     private <T> void updateMenu(UUID uuid, MenuHelper.OpenMenu<T> openMenu, boolean force) {
-@@ -207,7 +213,7 @@
+@@ -207,17 +213,17 @@
        try {
           player = Bukkit.getPlayer(uuid);
           if (player == null) {
@@ -60,7 +60,10 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/myth
              return;
           }
  
-@@ -217,7 +223,7 @@
+-         inv = player.getOpenInventory().getTopInventory();
++         inv = openMenu != null ? openMenu.inventory : player.getOpenInventory().getTopInventory();
+       } catch (Exception ex) {
+          ex.printStackTrace();
           player = Bukkit.getPlayer(uuid);
           if (player == null) {
              player.closeInventory();
@@ -69,3 +72,45 @@ diff --git a/io/lumine/mythic/bukkit/utils/menu/MenuHelper.java b/io/lumine/myth
           }
  
           return;
+@@ -233,6 +239,9 @@
+                   if (!maybeMonitor.filter(monitor -> monitor.getMonitorTimestamp() != openMenu.monitorTimestamp).isPresent()) {
+                      if (menu.getBlinkingSlots().isPresent()) {
+                         menu.getBlinkingSlots().get().stream().forEach(slotx -> {
++                           if (slotx < 0 || slotx >= inv.getSize()) {
++                              return;
++                           }
+                            Icon icon = menu.getIcon(slotx).get();
+                            ItemStack stack = icon.build(openMenu.state, finalPlayer);
+                            ItemStack compx = inv.getItem(slotx);
+@@ -250,6 +259,9 @@
+ 
+                menu.sort(openMenu.state, player);
+                openMenu.getIcons().forEach((slotx, icon) -> {
++                  if (slotx < 0 || slotx >= inv.getSize()) {
++                     return;
++                  }
+                   ItemStack stack = icon.build(openMenu.state, finalPlayer);
+                   ItemStack compx = inv.getItem(slotx);
+                   if (compx == null && stack.getType() != Material.AIR || compx != null && !compx.equals(stack)) {
+@@ -261,6 +273,10 @@
+ 
+                   for (int slot : menu.getDataSlots()) {
+                      try {
++                        if (slot < 0 || slot >= inv.getSize()) {
++                           count++;
++                           continue;
++                        }
+                         ItemStack stack;
+                         if (count >= openMenu.getDisplayedData().size()) {
+                            if (menu.getFallbackDataIcon() != null) {
+@@ -290,6 +306,10 @@
+ 
+                   for (int slot : menu.getSecondaryDataSlots()) {
+                      try {
++                        if (slot < 0 || slot >= inv.getSize()) {
++                           count++;
++                           continue;
++                        }
+                         ItemStack stack;
+                         if (count >= openMenu.getSecondaryDisplayedData().size()) {
+                            if (menu.getFallbackSecondaryDataIcon() != null) {
