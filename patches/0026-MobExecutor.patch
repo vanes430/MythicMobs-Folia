@@ -96,7 +96,7 @@ diff --git a/io/lumine/mythic/core/mobs/MobExecutor.java b/io/lumine/mythic/core
           return BukkitAdapter.adapt(loc);
        }
  
-@@ -699,19 +681,11 @@
+@@ -699,19 +681,16 @@
     }
  
     public void saveCachedActiveMobs() {
@@ -105,11 +105,15 @@ diff --git a/io/lumine/mythic/core/mobs/MobExecutor.java b/io/lumine/mythic/core
 -            AbstractEntity entity = am.getEntity();
 -            if (entity != null) {
 -               Schedulers.of(entity.getBukkitEntity()).run(() -> this.saveActiveMob(am));
--            }
++      boolean pluginEnabled = LoaderUtils.getPlugin().isEnabled();
 +      for (ActiveMob am : this.mobRegistry.values()) {
 +         AbstractEntity entity = am.getEntity();
 +         if (entity != null) {
-+            entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.saveActiveMob(am), null);
++            if (!pluginEnabled || Bukkit.isOwnedByCurrentRegion(entity.getBukkitEntity())) {
++               this.saveActiveMob(am);
++            } else {
++               entity.getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> this.saveActiveMob(am), null);
+             }
           }
 -      } else {
 -         Schedulers.ensureSync(() -> {
@@ -120,7 +124,7 @@ diff --git a/io/lumine/mythic/core/mobs/MobExecutor.java b/io/lumine/mythic/core
        }
     }
  
-@@ -901,23 +875,19 @@
+@@ -901,23 +880,19 @@
        return mobs;
     }
  

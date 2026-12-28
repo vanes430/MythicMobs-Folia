@@ -31,11 +31,14 @@ diff --git a/io/lumine/mythic/bukkit/BukkitBootstrap.java b/io/lumine/mythic/buk
     }
  
     @Override
-@@ -455,10 +455,10 @@
+@@ -455,10 +455,13 @@
  
     @Override
     public void handleMobDespawnEvent(ActiveMob mob) {
 -      Schedulers.of(mob.getEntity().getBukkitEntity()).run(() -> {
++      if (!LoaderUtils.getPlugin().isEnabled()) {
++         return;
++      }
 +      mob.getEntity().getBukkitEntity().getScheduler().run(LoaderUtils.getPlugin(), task -> {
           MythicMobDespawnEvent mythicDespawnEvent = new MythicMobDespawnEvent(mob);
           Events.call(mythicDespawnEvent);
